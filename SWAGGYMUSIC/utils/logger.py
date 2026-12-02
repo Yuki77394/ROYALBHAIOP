@@ -397,26 +397,26 @@ def _format_channel_title(chat) -> str:
     they use :func:`_channel_title`, which additionally FETCHES the real
     title via the bot client when the passed object is a channel ID or
     an incomplete object without one (see issue fix below).
+
+    FIX (runtime-reproduced regression): the old DM fallback that used
+    ``chat.first_name`` for non-channel chat types is GONE.  kurigram's
+    ``Chat._parse()`` builds a ``Chat`` with ``type == ChatType.BOT`` for
+    every bot parsed as a chat, and such an object has a ``first_name``
+    (the bot's profile name) and NO ``title`` — so the old fallback put
+    the BOT'S OWN NAME on the ``Channel:`` line.  Per the corrected
+    behaviour, a channel title comes ONLY from ``Chat.title`` (or a
+    successful fetch by id); a personal profile name is never a channel
+    title, so a missing title stays "Not Available".
     """
     if chat is None:
         return "Not Available"
     try:
         # Never show the bot (or any user account) as a channel title.
-        if getattr(chat, "is_self", None) is True:
-            return "Not Available"
-        if getattr(chat, "is_bot", None) is True:
+        if _is_bot_object(chat):
             return "Not Available"
         title = getattr(chat, "title", None)
-        if not title:
-            # A real channel/supergroup ALWAYS has a title.  Only fall
-            # back to a personal name for DM-shaped chats.
-            chat_type = getattr(chat, "type", None)
-            type_name = getattr(chat_type, "name", chat_type)
-            if str(type_name) not in {"CHANNEL", "SUPERGROUP", "ChatType.CHANNEL",
-                                      "ChatType.SUPERGROUP"}:
-                title = getattr(chat, "first_name", None)
-        if title:
-            return html.escape(str(title), quote=False)
+        if isinstance(title, str) and title.strip():
+            return html.escape(title.strip(), quote=False)
     except Exception:
         pass
     return "Not Available"
@@ -431,13 +431,11 @@ def _format_channel_username(chat) -> str:
     if chat is None:
         return "Not Available"
     try:
-        if getattr(chat, "is_self", None) is True:
-            return "Not Available"
-        if getattr(chat, "is_bot", None) is True:
+        if _is_bot_object(chat):
             return "Not Available"
         username = getattr(chat, "username", None)
-        if username:
-            return f"@{username}"
+        if isinstance(username, str) and username.strip():
+            return f"@{username.strip()}"
     except Exception:
         pass
     return "Not Available"
@@ -470,14 +468,152 @@ _TITLE_CACHE: "OrderedDict[int, Tuple[float, Optional[str], Optional[str]]]" = \
 
 
 def _is_bot_object(chat) -> bool:
-    """True when ``chat`` is the bot itself (or any bot/user account)."""
+    """True when ``chat`` is the bot itself (or any bot/user account).
+
+    kurigram (2.2.25) ships TWO shapes that mean "the bot":
+
+    * a ``User`` (the ``get_me()`` result, ``from_user`` of the bot's own
+      messages) — carries ``is_self`` / ``is_bot``;
+    * a ``Chat`` with ``type == ChatType.BOT`` — ``Chat._parse()`` builds
+      this shape whenever a bot User is parsed AS a chat (``get_chat`` of
+      the bot's id, the bot in DM contexts, ...) and the ``Chat`` class
+      has NEITHER ``is_bot`` NOR ``is_self``.
+
+    The previous check only looked at the User attributes, so bot-shaped
+    ``Chat`` objects slipped through into the title/username formatting —
+    exactly how the bot's own name and username ended up on the
+    ``Channel:`` / ``Username:`` lines (runtime-reproduced before this
+    fix; pinned by the regression tests).  Detection is now layered:
+
+    1. ``is_self`` / ``is_bot`` on the object (User-shaped bots);
+    2. ``type == BOT`` (Chat-shaped bots);
+    3. the object's id equals the running client's own id (any shape).
+    """
+    if chat is None:
+        return False
     try:
-        return (
-            getattr(chat, "is_self", None) is True
-            or getattr(chat, "is_bot", None) is True
-        )
+        if getattr(chat, "is_self", None) is True:
+            return True
+        if getattr(chat, "is_bot", None) is True:
+            return True
+        chat_type = getattr(chat, "type", None)
+        if getattr(chat_type, "name", chat_type) in {"BOT", "ChatType.BOT"}:
+            return True
+        bot_id, _bot_username, _bot_name = _bot_identity()
+        if bot_id:
+            oid = getattr(chat, "id", None)
+            if isinstance(oid, bool):
+                oid = None
+            try:
+                if oid is not None and int(oid) == bot_id:
+                    return True
+            except (TypeError, ValueError):
+                pass
     except Exception:
         return False
+    return False
+
+
+# The running bot's identity — (id, username, first_name) — resolved
+# lazily from the live client and cached.  ``Client.id`` / ``Client.username``
+# are populated once the client is started (``get_me()``); before that the
+# id stays 0 and the id-based checks simply do not fire.
+_BOT_SELF: Tuple[int, Optional[str], Optional[str]] = (0, None, None)
+
+
+def _bot_identity() -> Tuple[int, Optional[str], Optional[str]]:
+    """(id, username, display name) of the running bot — lazily cached.
+
+    ``core/bot.py`` (``Alone.start``) sets ``app.id``, ``app.username``
+    and ``app.name`` (= the bot's first + last name) right after
+    ``get_me()``; ``app.first_name`` is deliberately checked first for
+    compatibility with stub clients that expose it, falling back to
+    ``app.name`` which is what the real runtime sets.  Nothing is cached
+    until the id is known, so an unstarted client simply yields no
+    identity and the identity-based checks do not fire.
+    """
+    global _BOT_SELF
+    if _BOT_SELF[0]:
+        return _BOT_SELF
+    try:
+        from SWAGGYMUSIC import app  # local import avoids import cycles
+        bid = int(getattr(app, "id", 0) or 0)
+        bu = getattr(app, "username", None)
+        bot_username = (
+            bu.strip().lstrip("@") if isinstance(bu, str) and bu.strip() else None
+        )
+        fn = getattr(app, "first_name", None)
+        bot_name = fn.strip() if isinstance(fn, str) and fn.strip() else None
+        if not bot_name:
+            nm = getattr(app, "name", None)
+            bot_name = nm.strip() if isinstance(nm, str) and nm.strip() else None
+        if bid:
+            _BOT_SELF = (bid, bot_username, bot_name)
+    except Exception:
+        pass
+    return _BOT_SELF
+
+
+def _looks_like_bot_title(value) -> bool:
+    """True when a STORED title is actually the bot's own identity.
+
+    Guards the second, independent leak path (also runtime-reproduced):
+    MongoDB documents (schedule docs, deletion-audit records) carry a
+    persisted ``channel_title`` which the logger used to show VERBATIM.
+    If an earlier mis-resolved write stored the bot's username there,
+    every log for that channel showed the bot instead of the channel —
+    regardless of how correct the live fetch path is.  A stored value
+    matching the running bot's username or profile name (with or without
+    the leading ``@``, case-insensitive) is rejected and the caller
+    re-resolves the real title by id.
+
+    Deliberately NOT a heuristic: only an exact match against the live
+    bot's own identity fires — real channels legitimately named
+    "...Bot" are never touched.
+    """
+    if not isinstance(value, str):
+        return False
+    candidate = value.strip().lstrip("@").casefold()
+    if not candidate:
+        return False
+    _bot_id, bot_username, bot_name = _bot_identity()
+    if bot_username and candidate == bot_username.strip().lstrip("@").casefold():
+        return True
+    if bot_name and candidate == bot_name.casefold():
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# TEMPORARY safe diagnostics — the channel-title resolution trail
+# ---------------------------------------------------------------------------
+# Flip to False to silence.  Each line shows EXACTLY the audit fields:
+# input chat id, id resolved from the object, the resolved chat type,
+# the resolved ``chat.title``, and the value finally inserted into the
+# log message.  Only ids, type names and titles are emitted — the same
+# strings the logger group already displays.  No API hashes, session
+# strings, tokens or invite links ever pass through this helper.
+_TITLE_DIAGNOSTICS = True
+
+
+def _diag(event: str, *, input_id=None, resolved_id=None,
+          chat_type=None, chat_title=None, final=None) -> None:
+    """One INFO line per channel-title resolution (temporary, safe)."""
+    if not _TITLE_DIAGNOSTICS:
+        return
+    try:
+        log.info(
+            "Logger title diag [%s] input_id=%s resolved_id=%s chat_type=%s "
+            "chat_title=%r final=%r",
+            event,
+            input_id if input_id is not None else "-",
+            resolved_id if resolved_id is not None else "-",
+            getattr(chat_type, "name", chat_type) if chat_type is not None else "-",
+            chat_title if chat_title else "-",
+            final,
+        )
+    except Exception:
+        pass
 
 
 def _chat_id_of(chat) -> Optional[int]:
@@ -525,18 +661,29 @@ async def _fetch_chat_info(chat_id) -> Tuple[Optional[str], Optional[str]]:
         get_chat = getattr(app, "get_chat", None)
         if get_chat is not None:
             chat = await get_chat(cid)
-            raw_title = getattr(chat, "title", None)
-            if isinstance(raw_title, str) and raw_title.strip():
-                title = raw_title.strip()
-            raw_username = getattr(chat, "username", None)
-            if isinstance(raw_username, str) and raw_username.strip():
-                username = raw_username.strip()
+            if _is_bot_object(chat):
+                # The id resolved to the bot itself (e.g. a wrong id in a
+                # stored record): never accept the bot as the channel.
+                _diag("fetch rejected bot identity", input_id=cid,
+                      resolved_id=cid,
+                      chat_type=getattr(chat, "type", None))
+            else:
+                raw_title = getattr(chat, "title", None)
+                if isinstance(raw_title, str) and raw_title.strip():
+                    title = raw_title.strip()
+                raw_username = getattr(chat, "username", None)
+                if isinstance(raw_username, str) and raw_username.strip():
+                    username = raw_username.strip()
+                _diag("fetch ok", input_id=cid, resolved_id=getattr(chat, "id", cid),
+                      chat_type=getattr(chat, "type", None), chat_title=title)
     except Exception as exc:
         # Never disturb the caller; never log channel-specific secrets
         # (there are none here — a chat id and the library error name).
         log.debug(
             "Logger title fetch failed for %s: %s", cid, type(exc).__name__,
         )
+        _diag("fetch failed", input_id=cid, resolved_id=cid,
+              chat_title=None)
 
     _TITLE_CACHE[cid] = (
         now + (_TITLE_TTL if title else _TITLE_MISS_TTL), title, username,
@@ -559,22 +706,36 @@ async def _channel_title(chat, *, chat_id=None) -> str:
        username must never substitute for a channel title (unchanged);
     4. genuinely unfetchable → ``Unknown Channel``.
     """
+    input_id = _chat_id_of(chat)
+    if input_id is None and chat_id is not None:
+        input_id = _chat_id_of(chat_id)
+
     if chat is not None and not _is_bot_object(chat):
         title = _format_channel_title(chat)
         if title != "Not Available":
+            _diag("title from object", input_id=input_id,
+                  resolved_id=input_id,
+                  chat_type=getattr(chat, "type", None),
+                  chat_title=title, final=title)
             return title
 
-    cid = _chat_id_of(chat)
-    if cid is None and chat_id is not None:
-        cid = _chat_id_of(chat_id)
+    cid = input_id
     if cid is not None:
         fetched_title, _fetched_username = await _fetch_chat_info(cid)
         if fetched_title:
-            return html.escape(fetched_title, quote=False)
+            escaped = html.escape(fetched_title, quote=False)
+            _diag("title fetched by id", input_id=input_id, resolved_id=cid,
+                  chat_title=fetched_title, final=escaped)
+            return escaped
 
-    if chat is not None and _is_bot_object(chat):
-        return "Not Available"
-    return UNKNOWN_CHANNEL_LABEL
+    final = (
+        "Not Available"
+        if chat is not None and _is_bot_object(chat)
+        else UNKNOWN_CHANNEL_LABEL
+    )
+    _diag("title unresolved", input_id=input_id, resolved_id=cid,
+          chat_title=None, final=final)
+    return final
 
 
 async def _channel_username(chat, *, chat_id=None) -> str:
@@ -603,8 +764,9 @@ async def _channel_username(chat, *, chat_id=None) -> str:
 
 
 def _format_channel_id(chat) -> int:
-    """Numeric channel ID, or 0 if unavailable."""
-    if chat is None:
+    """Numeric channel ID, or 0 if unavailable (bot objects are never a
+    channel — their id must not masquerade as a ``Channel ID``)."""
+    if chat is None or _is_bot_object(chat):
         return 0
     try:
         return int(getattr(chat, "id", 0))
@@ -859,6 +1021,12 @@ async def log_bot_started(app_client) -> bool:
 async def log_bot_added_to_channel(chat, *, actor=None) -> None:
     """The bot was added to (or promoted in) a chat — channel info + ID."""
 
+    if chat is None or _is_bot_object(chat):
+        # The bot is never a channel: a bot-shaped object here means the
+        # caller passed the wrong peer — logging it would put the bot's
+        # own identity on the Channel line. Skip instead (never raises).
+        return
+
     text = (
         "➕ <b>" + _sc("Bot Added To Channel") + "</b>\n\n"
         f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
@@ -893,6 +1061,11 @@ async def log_channel_first_seen(chat) -> None:
     except Exception:
         return
     if not chat_id:
+        return
+    if _is_bot_object(chat):
+        # The bot itself is never "a channel first seen" — a bot-shaped
+        # object reaching this handler must not register the bot as a
+        # channel nor put its name/username on the Channel line.
         return
     if chat_id in _CHANNELS_SEEN:
         return
@@ -1259,12 +1432,24 @@ async def log_schedule_change(
         action, f"🗓 <b>{_sc('Scheduled Post')} {_escape(action)}</b>"
     )
     actor = _build_mention(user) if user is not None else "Scheduler"
-    if channel_title:
-        title = _escape(channel_title)
+    stored_title = (
+        channel_title.strip()
+        if isinstance(channel_title, str) and channel_title.strip()
+        else ""
+    )
+    if stored_title and not _looks_like_bot_title(stored_title):
+        # A human-readable stored title that is NOT the bot's identity —
+        # shown as-is (no API call, unchanged legacy behaviour).
+        title = _escape(stored_title)
     else:
-        # The caller had only a channel ID (worker/DB paths): fetch the
-        # real channel title via the bot client instead of showing a
-        # placeholder — never the bot's own username.
+        # Either the caller had only a channel ID (worker/DB paths) or the
+        # stored value is the BOT'S OWN IDENTITY (a stale/mis-resolved
+        # MongoDB write — runtime-reproduced leak): fetch the REAL channel
+        # title via the bot client instead. Never the bot's username; a
+        # title that genuinely cannot be fetched shows "Unknown Channel".
+        if stored_title:
+            _diag("schedule stored title is bot identity — re-resolving",
+                  input_id=channel_id, chat_title=stored_title)
         title = await _channel_title(None, chat_id=channel_id)
     text = (
         f"{header}\n\n"
@@ -1390,6 +1575,14 @@ def build_post_deletion_text(record: dict, *, kind: str, detail: str = "") -> st
     chat_id = (record or {}).get("chat_id")
     message_id = (record or {}).get("message_id")
     title = (record or {}).get("channel_title")
+    if _looks_like_bot_title(title):
+        # Defence in depth for direct callers: a persisted title that is
+        # actually the bot's identity is never rendered — the async
+        # transport (:func:`send_post_deletion_log`) re-resolves the real
+        # title by id; this pure formatter falls back to Unknown Channel.
+        _diag("deletion text title is bot identity — blanked",
+              input_id=chat_id, chat_title=title)
+        title = None
 
     preview = str((record or {}).get("content_text") or "").strip()
     media_type = str((record or {}).get("media_type") or "text")
@@ -1464,7 +1657,19 @@ async def send_post_deletion_log(
     bot's username; a title that genuinely cannot be fetched renders as
     ``Unknown Channel``.
     """
-    if not str((record or {}).get("channel_title") or "").strip():
+    stored_title = str((record or {}).get("channel_title") or "").strip()
+    if stored_title and _looks_like_bot_title(stored_title):
+        # A persisted audit record can carry a mis-resolved title that is
+        # actually the bot's identity (runtime-reproduced leak): blank it
+        # FIRST so the bot identity can never reach the rendered text,
+        # then re-resolve the real title from the record's chat_id.
+        _diag("deletion record title is bot identity — re-resolving",
+              input_id=(record or {}).get("chat_id"),
+              chat_title=stored_title)
+        record = dict(record or {})
+        record["channel_title"] = ""
+        stored_title = ""
+    if not stored_title:
         fetched_title, _fetched_username = await _fetch_chat_info(
             (record or {}).get("chat_id"),
         )
