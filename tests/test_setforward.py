@@ -741,7 +741,7 @@ class TestPrivateWizard:
     async def _to_menu(self, channel, uid):
         start = _private_msg(uid)
         await fwd_mod.setforward_private_start(app, start)
-        assert "FORWARD POST REMOVER" in start.reply_text.await_args.args[0]
+        assert "SETDELAY CONFIGURATION" in start.reply_text.await_args.args[0]
         app.get_chat = AsyncMock(return_value=_channel_obj(channel.chat_id))
         app.get_chat_member = AsyncMock(return_value=_member(ChatMemberStatus.OWNER))
         msg = _private_msg(uid, str(channel.chat_id))
@@ -788,7 +788,7 @@ class TestPrivateWizard:
         try:
             msg = _private_msg(uid, "not-a-number")
             await fwd_mod.setforward_channel_input(app, msg)
-            assert "couldn't recognise" in msg.reply_text.await_args.args[0]
+            assert "Invalid Channel ID" in msg.reply_text.await_args.args[0]
             assert uid in fwd_mod.SESSIONS                 # kept for a retry
         finally:
             fwd_mod.SESSIONS.pop(uid, None)

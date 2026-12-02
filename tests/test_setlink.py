@@ -573,7 +573,7 @@ class TestPrivateWizard:
         start_msg.reply_text = AsyncMock()
         await setlink_mod.setlink_private_start(app, start_msg)
         assert user_id in setlink_mod.SESSIONS
-        assert "LINK RESTRICTION" in start_msg.reply_text.await_args.args[0]
+        assert "SETDELAY CONFIGURATION" in start_msg.reply_text.await_args.args[0]
 
         app.get_chat = AsyncMock(return_value=_channel_obj(ch.chat_id))
         app.get_chat_member = AsyncMock(return_value=_admin_member())
@@ -629,7 +629,7 @@ class TestPrivateWizard:
         msg = _private_msg(user_id, text="not-a-number")
         msg.reply_text = AsyncMock()
         await setlink_mod.setlink_channel_input(app, msg)
-        assert "couldn't recognise" in msg.reply_text.await_args.args[0]
+        assert "Invalid Channel ID" in msg.reply_text.await_args.args[0]
         assert user_id in setlink_mod.SESSIONS     # session kept for a retry
 
 

@@ -297,8 +297,7 @@ async def approvalmode_private_start(_, message: Message):
     async with LOCK:
         SESSIONS[message.from_user.id] = {"step": "channel_id"}
     await message.reply_text(
-        "✅ <b>APPROVAL MODE</b>\n\n"
-        + CHANNEL_INPUT_PROMPT,
+        CHANNEL_INPUT_PROMPT,
         reply_markup=_cancel_menu(),
     )
 
@@ -521,8 +520,8 @@ async def approvalmode_channel_input(_, message: Message):
     step = session.get("step")
     channel_id = session.get("channel_id")
 
-    # ─── Channel input — shared resolver (ID, @username, t.me link,
-    # private/approval invite link) ────────────────────────────────
+    # ─── Channel input — shared resolver (numeric Channel ID only;
+    # links, @usernames and invite links are rejected) ────────────
     if step == "channel_id":
         try:
             channel_id, _resolved_chat = await resolve_channel_input(raw)

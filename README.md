@@ -23,31 +23,23 @@
 | `/bannedwords on \| off` | Channels only (+ PM wizard) | **Banned Words** — delete channel posts whose text or caption contains a configured banned word or phrase. Matching is **case-insensitive** and **whole-word** (banned `cross` never matches `crossed`); phrases are supported. Edited posts are checked too, and an album containing a banned word is deleted whole. The PM wizard manages the list (add / remove / view / clear) and the on/off state; the word list survives a disable. |
 | `/createpost`  | PM with the bot | Interactive Post Creator — Hidden Video Preview or Normal Post (Format 1 / Format 2) with manual text, video, photo, button styles, preview, cancel, back. |
 
-### Naming a channel — every wizard accepts all input forms
+### Naming a channel — every wizard takes the numeric Channel ID
 
 Every feature that asks for a channel (the `/setdelay` / `/setgap` PM wizard,
 `/setlink`, `/setforward`, `/setanonymous`, `/bannedwords`, `/approvalmode`,
-`/createpost` and `/Schedule`) shares ONE resolver
-(`SWAGGYMUSIC/utils/channel_resolution.py`). You can send:
+`/createpost` and `/Schedule`) shares ONE parser
+(`SWAGGYMUSIC/utils/channel_resolution.py`). You send only the numeric
+Telegram Channel ID — for example `-100123456789`.
 
-* the numeric Channel ID — `-1001234567890`
-* the public username — `@channelname` (or just `channelname`)
-* a public link — `https://t.me/channelname`
-* a private invite link — `https://t.me/+invitecode` (or the legacy
-  `https://t.me/joinchat/…`)
-* an approval-invite link (`+` links of channels with join requests)
+t.me links, @usernames and invite links are **not accepted** in the
+channel-input step — a clear error asks for the numeric Channel ID
+instead. If you don't know your channel's ID, add the bot to the channel
+as an administrator and use the feature's command from within the
+channel.
 
-Everything is resolved to the real channel ID, and the feature's normal
-checks continue unchanged: the bot's access and admin permissions are
-verified, and only then does the original settings workflow run.
-
-Telegram API limits are respected and stated honestly: a private or
-approval invite link can be resolved **only when the bot is already a
-member of that channel** — Telegram does not reveal the channel behind an
-invite link to non-members, and bots cannot join a private channel by
-themselves. Expired, revoked or invalid invite links, inaccessible
-channels and missing admin rights each get their own clear error
-message.
+The numeric ID goes straight to the feature's normal checks, unchanged:
+the bot's access and admin permissions are verified, and only then does
+the original settings workflow run.
 
 `/setdelay on` and `/setgap on` are intentionally **invalid** — the bot replies
 with the help text.

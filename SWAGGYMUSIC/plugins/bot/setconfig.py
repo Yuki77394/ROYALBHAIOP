@@ -269,8 +269,7 @@ async def setgap_private_start(_, message: Message):
         SESSIONS[user_id] = {"feature": "setgap", "step": "channel_id"}
 
     await message.reply_text(
-        "⚙️ <b>SETGAP CONFIGURATION</b>\n\n"
-        + CHANNEL_INPUT_PROMPT,
+        CHANNEL_INPUT_PROMPT,
         reply_markup=_cancel_menu("setgap"),
     )
 
@@ -295,8 +294,7 @@ async def setdelay_private_start(_, message: Message):
         SESSIONS[user_id] = {"feature": "setdelay", "step": "channel_id"}
 
     await message.reply_text(
-        "⚙️ <b>SETDELAY CONFIGURATION</b>\n\n"
-        + CHANNEL_INPUT_PROMPT,
+        CHANNEL_INPUT_PROMPT,
         reply_markup=_cancel_menu("setdelay"),
     )
 
@@ -369,11 +367,8 @@ async def setconfig_callbacks(_, query: CallbackQuery):
             # Back from the action menu → the channel-selection prompt.
             session["step"] = "channel_id"
             with suppress(Exception):
-                header = ("⚙️ SETGAP CONFIGURATION" if feature == "setgap"
-                          else "⚙️ SETDELAY CONFIGURATION")
                 await query.message.edit_text(
-                    f"<b>{header}</b>\n\n"
-                    + CHANNEL_INPUT_PROMPT,
+                    CHANNEL_INPUT_PROMPT,
                     reply_markup=_cancel_menu(feature),
                 )
         elif target == "action":
@@ -552,8 +547,8 @@ async def setconfig_input(_, message: Message):
     feature = session.get("feature", "")
     raw = (message.text or message.caption or "").strip()
 
-    # ─── Channel input — shared resolver (ID, @username, t.me link,
-    # private/approval invite link) ────────────────────────────────
+    # ─── Channel input — shared resolver (numeric Channel ID only;
+    # links, @usernames and invite links are rejected) ────────────
     if step == "channel_id":
         try:
             channel_id, _resolved_chat = await resolve_channel_input(raw)

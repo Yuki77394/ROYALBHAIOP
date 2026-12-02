@@ -2,8 +2,8 @@
 
 Covers the fixes that are not already owned by the per-feature files:
 
-* issue 1 — private invite links parse forms (resolution itself is
-  covered by tests/test_channel_resolution.py);
+* issue 1 — the channel input now takes ONLY the numeric Channel ID
+  (detailed parse/reject matrix lives in tests/test_channel_resolution.py);
 * issue 2 / 6 — ⬅️ BACK buttons across the wizards: every back target
   re-renders the previous menu, PRESERVES the selected channel and the
   valid wizard state, never cancels, never loops, and every callback
@@ -34,25 +34,33 @@ pytestmark = pytest.mark.asyncio
 
 
 # ---------------------------------------------------------------------------
-# Issue 1 — private invite link INPUT FORMS (all features share them)
+# Issue 1 — the channel input form (all features share it)
 # ---------------------------------------------------------------------------
 
-class TestInviteInputForms:
-    @pytest.mark.parametrize("raw,expected", [
-        ("https://t.me/+AbCdEf-123_X", ("invite", "https://t.me/+AbCdEf-123_X")),
-        ("t.me/+AbCdEf", ("invite", "https://t.me/+AbCdEf")),
-        ("https://t.me/joinchat/AbCdEf", ("invite", "https://t.me/joinchat/AbCdEf")),
-        ("telegram.me/joinchat/AbCdEf", ("invite", "https://t.me/joinchat/AbCdEf")),
-        ("+AbCdEf", ("invite", "https://t.me/+AbCdEf")),
-    ])
-    def test_invite_forms_parse(self, raw, expected):
+class TestChannelInputForms:
+    def test_numeric_channel_id_is_the_only_accepted_form(self):
         from SWAGGYMUSIC.utils.channel_resolution import parse_channel_input
-        assert parse_channel_input(raw) == expected
-
-    def test_public_forms_unchanged(self):
-        from SWAGGYMUSIC.utils.channel_resolution import parse_channel_input
-        assert parse_channel_input("https://t.me/mychannel") == ("username", "@mychannel")
+        assert parse_channel_input("-100123456789") == ("id", -100123456789)
         assert parse_channel_input("-1001234567890") == ("id", -1001234567890)
+
+    @pytest.mark.parametrize("raw", [
+        "https://t.me/+AbCdEf-123_X",       # private invite link
+        "t.me/+AbCdEf",
+        "https://t.me/joinchat/AbCdEf",     # legacy invite form
+        "telegram.me/joinchat/AbCdEf",
+        "+AbCdEf",
+        "https://t.me/mychannel",           # public link
+        "@mychannel",                       # username
+    ])
+    def test_link_and_username_forms_are_rejected(self, raw):
+        from SWAGGYMUSIC.utils.channel_resolution import (
+            ChannelResolutionError,
+            parse_channel_input,
+        )
+        with pytest.raises(ChannelResolutionError) as exc:
+            parse_channel_input(raw)
+        assert exc.value.code == "invalid_input"
+        assert "Invalid Channel ID" in exc.value.user_message
 
 
 # ---------------------------------------------------------------------------

@@ -745,9 +745,7 @@ async def createpost_callbacks(_, query: CallbackQuery):
                 _post_type_menu(),
             ),
             "chat_id": (
-                ("<b>🎬 Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ</b>\n\n" if session.get("post_type") == "hidden"
-                 else "<b>🖼 Nᴏʀᴍᴀʟ Pᴏsᴛ</b>\n\n")
-                + CHANNEL_INPUT_PROMPT,
+                CHANNEL_INPUT_PROMPT,
                 _back_cancel_menu("type"),
             ),
             "format": (
@@ -806,18 +804,10 @@ async def createpost_callbacks(_, query: CallbackQuery):
 
         await query.answer("Type selected")
         with suppress(Exception):
-            if selected_type == "hidden":
-                await query.message.edit_text(
-                    "<b>🎬 Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ</b>\n\n"
-                    + CHANNEL_INPUT_PROMPT,
-                    reply_markup=_back_cancel_menu("type"),
-                )
-            else:
-                await query.message.edit_text(
-                    "<b>🖼 Nᴏʀᴍᴀʟ Pᴏsᴛ</b>\n\n"
-                    + CHANNEL_INPUT_PROMPT,
-                    reply_markup=_back_cancel_menu("type"),
-                )
+            await query.message.edit_text(
+                CHANNEL_INPUT_PROMPT,
+                reply_markup=_back_cancel_menu("type"),
+            )
         return
 
     if data.startswith(f"{PREFIX}:format:"):
@@ -921,8 +911,8 @@ async def createpost_input(_, message: Message):
     step = session.get("step")
     raw = (message.text or message.caption or "").strip()
 
-    # Target channel — shared resolver: numeric ID, @username, public
-    # t.me link, private/approval invite link (common for both types).
+    # Target channel — shared resolver: numeric Channel ID only
+    # (links, @usernames and invite links are rejected).
     if step == "chat_id":
         try:
             chat_id, _resolved_chat = await resolve_channel_input(raw)

@@ -1,10 +1,12 @@
-"""Focused tests for the two unresolved issues:
+"""Focused tests for two areas:
 
-1. PRIVATE CHANNEL INVITE LINKS — the complete input → invite parsing →
-   Telegram API → channel resolution → save flow.  The response types are
-   exercised with the REAL kurigram raw types (kurigram 2.2.25 is the
-   project's pinned Telegram library) plus name-stubs for types that only
-   exist on newer Telegram layers (``ChatInvitePeerRequested``).
+1. CHANNEL INPUT IS NUMERIC-ID-ONLY — the private-chat wizards accept
+   ONLY the numeric Telegram Channel ID (like ``-100123456789``).
+   t.me links, private/approval invite links, @usernames and bare
+   usernames are REJECTED with one clear error that asks for the
+   numeric Channel ID.  No Telegram API call is ever made during
+   parsing/resolution, and the rejected input is never echoed back
+   (no hashes, no links).
 
 2. LOGGER CHANNEL TITLES — the logger must display the REAL channel
    ``.title`` for every input it can receive (a full chat object, an
@@ -15,338 +17,108 @@
    small-caps behaviour are unchanged, and the honest fallback is
    ``Unknown Channel``.
 """
-import html
+import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
-from pyrogram.errors import InviteHashExpired, InviteHashInvalid
 
-from pyrogram.raw.types import (
-    Channel as RawChannel,
-    Chat as RawChat,
-    ChatInviteAlready as RawChatInviteAlready,
-    ChatInvite as RawChatInvite,
-    ChannelForbidden as RawChannelForbidden,
-)
-
-import SWAGGYMUSIC.utils.channel_resolution as cr
 from SWAGGYMUSIC.utils.channel_resolution import (
     ChannelResolutionError,
-    parse_channel_input,
     resolve_channel_input,
 )
 from SWAGGYMUSIC.utils.text_style import small_caps
 
 pytestmark = pytest.mark.asyncio
 
-RAW_ID = 2233445566
 MARKED_ID = -1002233445566
 HASH = "AbC_dEf-123"
 
 
-# ---------------------------------------------------------------------------
-# kurigram raw-type builders (the shapes Telegram actually returns)
-# ---------------------------------------------------------------------------
-
-def raw_channel(raw_id=RAW_ID, title="Secret Palace"):
-    return RawChannel(id=raw_id, title=title, photo=None, date=1,
-                      broadcast=True)
-
-
-def raw_forbidden_channel(raw_id=RAW_ID, title="Secret Palace"):
-    return RawChannelForbidden(id=raw_id, title=title, access_hash=123,
-                               until_date=0)
-
-
-def raw_basic_group(raw_id=777):
-    return RawChat(id=raw_id, title="Group", photo=None, date=1,
-                   participants_count=3, version=1)
-
-
-class ChatInvitePeerRequested:
-    """Name-stub: the join-request answer on newer Telegram layers.
-
-    (kurigram 2.2.25 maps join requests to ``ChatInvite`` with
-    ``request_needed=True``; the resolver must also keep handling this
-    type by NAME when a future layer delivers it.)
-    """
-
-    def __init__(self, title="Approval Channel"):
-        self.title = title
-
-
-class ChatForbidden:
-    """Name-stub for ``raw.types.ChatForbidden`` (basic-group variant).
-
-    The resolver dispatches on the raw type NAME, so the stub must be
-    named exactly like the real kurigram raw type.
-    """
-
-    def __init__(self, raw_id=999):
-        self.id = raw_id
-        self.title = "Forbidden Group"
-
-
-def _invoke_stub(result=None, exc=None):
-    """An ``app.invoke`` stub for messages.CheckChatInvite calls."""
-    async def _invoke(request):
-        if exc is not None:
-            raise exc
-        assert type(request).__name__ == "CheckChatInvite", request
-        return result
-
-    return AsyncMock(side_effect=_invoke)
-
-
 def make_app(invoke=None, get_chat=None):
     """A minimal client stand-in for the resolver."""
-    from SWAGGYMUSIC import app as real_app
-    if get_chat is None:
-        async def get_chat(cid):
-            return SimpleNamespace(id=cid, title="Secret Palace", username=None)
     return SimpleNamespace(
-        invoke=invoke if invoke is not None else getattr(real_app, "invoke"),
-        get_chat=get_chat,
+        invoke=invoke if invoke is not None else AsyncMock(),
+        get_chat=get_chat if get_chat is not None else AsyncMock(),
     )
 
 
-async def _resolve(link, *, invoke=None, get_chat=None):
+async def _resolve(raw, *, invoke=None, get_chat=None):
     return await resolve_channel_input(
-        link, app_client=make_app(invoke=invoke, get_chat=get_chat),
+        raw, app_client=make_app(invoke=invoke, get_chat=get_chat),
     )
 
 
 # ---------------------------------------------------------------------------
-# Issue 1 — private invite links: the member (bot is admin) path
+# Part 1 — the numeric Channel ID is the only accepted input
 # ---------------------------------------------------------------------------
 
-class TestPrivateInviteMemberPath:
-    async def test_plus_link_resolves_when_bot_is_member(self, monkeypatch):
-        """https://t.me/+HASH with the bot ALREADY a member/admin:
-        checkChatInvite → ChatInviteAlready → the REAL marked channel id."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        chat_id, chat = await _resolve(f"https://t.me/+{HASH}")
-
-        assert chat_id == MARKED_ID
-        assert chat is not None and chat.id == MARKED_ID
-        request = invoke.await_args.args[0]
-        assert request.hash == HASH          # exact hash, unmodified
-        invoke.assert_awaited_once()
-
-    async def test_joinchat_link_resolves_when_bot_is_member(self, monkeypatch):
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        chat_id, _chat = await _resolve(f"https://t.me/joinchat/{HASH}")
-
-        assert chat_id == MARKED_ID
-        request = invoke.await_args.args[0]
-        assert request.hash == HASH
-
-    async def test_tg_join_deeplink_resolves_when_bot_is_member(self, monkeypatch):
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        chat_id, _chat = await _resolve(f"tg://join?invite={HASH}")
-
-        assert chat_id == MARKED_ID
-        request = invoke.await_args.args[0]
-        assert request.hash == HASH
-
-    async def test_bare_plus_hash_still_resolves(self, monkeypatch):
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        kind, value = parse_channel_input(f"+{HASH}")
-        assert kind == "invite" and value == f"https://t.me/+{HASH}"
-        chat_id, _chat = await _resolve(value)
-        assert chat_id == MARKED_ID
-
-    async def test_basic_group_member_answer_is_marked_negative(self, monkeypatch):
-        """ChatInviteAlready carrying a raw basic-group Chat → -id."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_basic_group(777)))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        chat_id, _chat = await _resolve(f"https://t.me/+{HASH}")
-        assert chat_id == -777
-
-    async def test_full_chat_fetch_failure_still_returns_the_id(self, monkeypatch):
-        """The id comes from checkChatInvite itself: a failing display
-        get_chat must NOT fail the resolution (features re-fetch anyway)."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        async def _boom(cid):
-            raise RuntimeError("connection lost")
-
+class TestNumericIdOnly:
+    async def test_numeric_ids_pass_through_without_any_api_call(self):
+        get_chat, invoke = AsyncMock(), AsyncMock()
         chat_id, chat = await _resolve(
-            f"https://t.me/+{HASH}", get_chat=_boom,
+            "-1002233445566", invoke=invoke, get_chat=get_chat,
         )
         assert chat_id == MARKED_ID
         assert chat is None
+        get_chat.assert_not_awaited()
+        invoke.assert_not_awaited()
+
+    async def test_compact_numeric_id_also_passes(self):
+        chat_id, _chat = await _resolve("-123")
+        assert chat_id == -123
+
+    @pytest.mark.parametrize("raw", [
+        f"https://t.me/+{HASH}",            # private invite link
+        f"https://t.me/joinchat/{HASH}",    # legacy invite form
+        f"tg://join?invite={HASH}",         # deep-link invite form
+        f"+{HASH}",                         # bare share-sheet form
+        "https://t.me/mychannel",           # public link
+        "t.me/mychannel",
+        "@mychannel",                       # username
+        "mychannel",                        # bare username
+    ])
+    async def test_link_and_username_forms_are_rejected(self, raw):
+        get_chat, invoke = AsyncMock(), AsyncMock()
+        with pytest.raises(ChannelResolutionError) as err:
+            await _resolve(raw, invoke=invoke, get_chat=get_chat)
+        assert err.value.code == "invalid_input"
+        assert "Invalid Channel ID" in err.value.user_message
+        # the error teaches the accepted numeric form
+        assert "-100123456789" in err.value.user_message
+        # no Telegram API call is made for a rejected input
+        get_chat.assert_not_awaited()
+        invoke.assert_not_awaited()
+
+    async def test_garbage_and_empty_inputs_are_rejected(self):
+        for raw in ("", "   ", "not a channel!!", "!!", "12 34", "1_000"):
+            with pytest.raises(ChannelResolutionError) as err:
+                await _resolve(raw)
+            assert err.value.code == "invalid_input"
 
 
 # ---------------------------------------------------------------------------
-# Issue 1 — non-member / access answers (never falsely accept or reject)
+# Part 1 — the rejection never leaks the rejected link/hash
 # ---------------------------------------------------------------------------
 
-class TestPrivateInviteNonMemberPath:
-    async def test_preview_is_honest_and_never_invalid(self, monkeypatch):
-        """Bot NOT a member: real ChatInvite preview → honest limitation
-        message (with the preview title), code invite_unresolvable."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInvite(
-            title="Secret Palace", photo=None, color=0, participants_count=120,
-        ))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/+{HASH}")
-        assert err.value.code == "invite_unresolvable"
-        assert "Secret Palace" in err.value.user_message
-        assert "invalid" not in err.value.user_message.lower()
-        assert HASH not in err.value.user_message
-
-    async def test_join_request_invite_gets_its_own_message(self, monkeypatch):
-        """request_needed=True (approval invites on kurigram 2.2.25)."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInvite(
-            title="Approval Palace", photo=None, color=0, participants_count=5,
-            request_needed=True,
-        ))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/+{HASH}")
-        assert err.value.code == "invite_unresolvable"
-        assert "join request" in err.value.user_message.lower()
-
-    async def test_chat_invite_peer_requested_forward_compat(self, monkeypatch):
-        """The type-name dispatch also handles the newer-layer answer."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(ChatInvitePeerRequested())
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/+{HASH}")
-        assert err.value.code == "invite_unresolvable"
-        assert "approval" in err.value.user_message.lower()
-
-    async def test_forbidden_channel_is_never_falsely_accepted(self, monkeypatch):
-        """ChatInviteAlready + ChannelForbidden: the bot has NO access —
-        a clear actionable error, NEVER a bare (unmarked) channel id."""
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_forbidden_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/+{HASH}")
-        assert err.value.code == "invite_unresolvable"
-        assert "admin" in err.value.user_message.lower()
-        # neither the marked nor the unmarked id leaks as an "accepted" result
-        assert str(RAW_ID) not in err.value.user_message
-        assert HASH not in err.value.user_message
-        invoke.assert_awaited_once()
-
-    async def test_forbidden_basic_group_is_never_accepted(self, monkeypatch):
-        from SWAGGYMUSIC import app
-        invoke = _invoke_stub(RawChatInviteAlready(chat=ChatForbidden()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/+{HASH}")
-        assert err.value.code == "invite_unresolvable"
-
-    async def test_raw_chat_id_marks_forbidden_shapes_correctly(self):
-        """Defense in depth: forbidden shapes must never produce a
-        positive, unmarked channel id."""
-        assert cr._raw_chat_id(raw_forbidden_channel()) == MARKED_ID
-        assert cr._raw_chat_id(ChatForbidden()) == -999
-        assert cr._raw_chat_id(raw_channel()) == MARKED_ID
-        assert cr._raw_chat_id(raw_basic_group(777)) == -777
-        assert cr._raw_chat_id(None) is None
-
-    async def test_expired_and_invalid_hashes_get_separate_messages(self, monkeypatch):
-        from SWAGGYMUSIC import app
-        expired = _invoke_stub(exc=InviteHashExpired())
-        monkeypatch.setattr(app, "invoke", expired)
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/+{HASH}")
-        assert err.value.code == "invite_expired"
-        assert HASH not in err.value.user_message
-
-        invalid = _invoke_stub(exc=InviteHashInvalid())
-        monkeypatch.setattr(app, "invoke", invalid)
-        with pytest.raises(ChannelResolutionError) as err:
-            await _resolve(f"https://t.me/joinchat/{HASH}")
-        assert err.value.code == "invite_invalid"
-        assert HASH not in err.value.user_message
-
-
-# ---------------------------------------------------------------------------
-# Issue 1 — the hash never leaks (logs, messages, errors)
-# ---------------------------------------------------------------------------
-
-class TestInviteHashNeverLeaked:
-    async def test_error_messages_and_codes_carry_no_hash(self, monkeypatch):
-        """Every user_message produced from an invite input is hash-free."""
-        from SWAGGYMUSIC import app
+class TestRejectedInputNeverLeaked:
+    async def test_error_message_carries_no_hash(self):
         secret = "S3crEtHaSh"
-        link = f"https://t.me/+{secret}"
-
-        results = []
-        invoke = _invoke_stub(RawChatInvite(
-            title="X", photo=None, color=0, participants_count=1))
-        monkeypatch.setattr(app, "invoke", invoke)
-        for attempt in (lambda: _resolve(link),):
-            try:
-                await attempt()
-            except ChannelResolutionError as exc:
-                results.append(exc.user_message)
-
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_forbidden_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-        try:
-            await _resolve(link)
-        except ChannelResolutionError as exc:
-            results.append(exc.user_message)
-
-        invoke = _invoke_stub(exc=InviteHashExpired())
-        monkeypatch.setattr(app, "invoke", invoke)
-        try:
-            await _resolve(link)
-        except ChannelResolutionError as exc:
-            results.append(exc.user_message)
-
-        assert results  # all three paths produced a message
-        for message in results:
-            assert secret not in message
+        with pytest.raises(ChannelResolutionError) as err:
+            await _resolve(f"https://t.me/+{secret}")
+        assert secret not in err.value.user_message
 
     async def test_resolution_module_never_logs_the_hash(self, monkeypatch, caplog):
         """No logging call inside the resolver ever receives the hash."""
-        import logging
-        from SWAGGYMUSIC import app
         secret = "N0tForL0gs"
-        invoke = _invoke_stub(RawChatInviteAlready(chat=raw_channel()))
-        monkeypatch.setattr(app, "invoke", invoke)
-
         with caplog.at_level(logging.DEBUG, logger="SWAGGYMUSIC"):
-            await _resolve(f"https://t.me/+{secret}")
+            with pytest.raises(ChannelResolutionError):
+                await _resolve(f"https://t.me/+{secret}")
         for record in caplog.records:
             assert secret not in record.getMessage()
 
-
 # ---------------------------------------------------------------------------
-# Issue 2 — the logger shows the REAL channel title
+# Part 2 — the logger shows the REAL channel title
 # ---------------------------------------------------------------------------
 
 def _logger_env(monkeypatch):

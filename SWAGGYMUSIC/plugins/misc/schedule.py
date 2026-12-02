@@ -201,10 +201,6 @@ def _daily_label(doc_or_time: Any) -> str:
                     else doc_or_time)
     return f"{st.fmt_hhmm(hour, minute)} IST"
 
-ASK_CHANNEL_TEXT = (
-    "🗓 <b>" + _sc("Scheduled Posts") + "</b>\n\n"
-    + CHANNEL_INPUT_PROMPT
-)
 HOME_TEXT = (
     "🗓 <b>" + _sc("Scheduled Posts") + "</b>\n\n"
     "📌 <b>One-Time</b> — publish a post once, at the date and time you pick.\n"
@@ -212,12 +208,9 @@ HOME_TEXT = (
     "📋 <b>Manage</b> — see a channel's schedules: edit, pause, resume, "
     "reschedule, cancel or delete them.\n\n"
     "All times are IST (Asia/Kolkata).\n"
-    "<i>Tip: send a channel — its @username, a t.me link or its ID — to open its schedules directly.</i>"
+    "<i>Tip: send the channel's numeric Channel ID (like -1001234567890) "
+    "to open its schedules directly.</i>"
 )
-_KIND_HEADERS = {
-    store.TYPE_ONCE: "📌 <b>" + _sc("One-Time Schedule") + "</b>",
-    store.TYPE_DAILY: "🔁 <b>" + _sc("Daily Schedule") + "</b>",
-}
 CLOSED_TEXT = "❌ <b>" + _sc("Schedule Manager Closed") + ".</b>"
 EXPIRED_TEXT = "⌛ This step has expired. Send /Schedule to start again."
 # Panels and notices never need a link preview (Kurigram 2.2.25 deprecates
@@ -346,8 +339,8 @@ async def _check_channel(channel_id: int, user_id: int) -> Tuple[bool, Any, Opti
     if getattr(chat, "type", None) != ChatType.CHANNEL:
         return False, None, (
             "❌ <b>That is not a channel.</b>\n\n"
-            "Scheduled posts work in channels. Send a channel — its @username, "
-            "a t.me link, or its ID such as <code>-1001234567890</code>."
+            "Scheduled posts work in channels. Send the channel's numeric "
+            "Channel ID such as <code>-1001234567890</code>."
         )
     ok, reason = await verify_channel_admin(
         channel_id, user_id, require_delete=False, require_post=True,
@@ -391,15 +384,9 @@ def render_home() -> Tuple[str, InlineKeyboardMarkup]:
 
 
 def render_ask_channel(session: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
-    kind = session.get("kind")
-    if session.get("purpose") == "create" and kind in _KIND_HEADERS:
-        text = (
-            f"{_KIND_HEADERS[kind]}\n\n"
-            + CHANNEL_INPUT_PROMPT
-        )
-    else:
-        text = ASK_CHANNEL_TEXT
-    return text, InlineKeyboardMarkup([[_back_btn("hm"), _cancel_btn()]])
+    # The exact shared channel-ID prompt — same text on every screen
+    # that asks for a channel (create and manage alike).
+    return CHANNEL_INPUT_PROMPT, InlineKeyboardMarkup([[_back_btn("hm"), _cancel_btn()]])
 
 
 def render_types(session: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
@@ -1087,8 +1074,8 @@ async def handle_input(message: Message) -> bool:
 
 
 async def _on_channel_input(message: Message, session: Dict[str, Any]) -> None:
-    # Shared resolver: numeric ID, @username, public t.me link,
-    # private/approval invite link — one mechanism for every feature.
+    # Shared resolver: numeric Channel ID only — links, @usernames and
+    # invite links are rejected with a clear error.
     try:
         channel_id, _resolved_chat = await resolve_channel_input(
             message.text or message.caption or "",

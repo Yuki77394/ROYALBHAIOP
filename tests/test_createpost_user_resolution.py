@@ -702,13 +702,13 @@ class TestCreatePostRegression:
         assert not await cp._get_session(uid)
 
     async def test_chat_id_step_unchanged(self, monkeypatch):
-        """Unrecognisable channel input: clear shared-resolver error, the
+        """Non-numeric channel input: clear shared-resolver error, the
         wizard stays alive at the chat_id step (behaviour unchanged)."""
         uid = 7403
         await cp._save_session(uid, {"step": "chat_id", "post_type": "normal"})
         msg = make_message(uid, "not-a-number")
         await cp.createpost_input(None, msg)
-        assert "couldn't recognise" in replies(msg)[0]
+        assert "Invalid Channel ID" in replies(msg)[0]
         assert (await cp._get_session(uid))["step"] == "chat_id"
         await cp._clear_session(uid)
 

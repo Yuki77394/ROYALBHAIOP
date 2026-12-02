@@ -720,7 +720,7 @@ class TestChannelValidation:
     @pytest.mark.parametrize("text", ["abc", "not a channel!!", "https://spam.com/x", ""])
     async def test_unrecognisable_input(self, channel, text):
         reply, markup = await open_channel(OWNER, text or " ")
-        assert "couldn't recognise" in reply
+        assert "Invalid Channel ID" in reply
         assert callbacks(markup) == ["sch:retry", "sch:abort"]
 
     @pytest.mark.parametrize("text", ["12345", "-12345", "-100"])
@@ -731,12 +731,12 @@ class TestChannelValidation:
         reply, _markup = await open_channel(OWNER, text)
         assert "No scheduled posts found for this channel." in reply
 
-    async def test_username_string_never_becomes_a_chat_id(self, channel):
-        """A username resolves through Telegram; the harness has no peer
-        for it, so the resolver reports it unreachable (never leaks a
-        raw string into the session)."""
+    async def test_username_string_is_rejected_not_resolved(self, channel):
+        """A username is NO LONGER resolved through Telegram: the shared
+        parser rejects it outright with the numeric-ID error (never
+        leaks a raw string into the session)."""
         reply, markup = await open_channel(OWNER, "@no_such_channel")
-        assert "can't reach that channel" in reply
+        assert "Invalid Channel ID" in reply
         assert callbacks(markup) == ["sch:retry", "sch:abort"]
 
     async def test_unreachable_channel(self, channel):
@@ -758,7 +758,7 @@ class TestChannelValidation:
         await open_channel(OWNER, "nope")
         q = await press(OWNER, "retry")
         text, markup = edited(q)
-        assert "ᴀᴅᴅ ᴄʜᴀɴɴᴇʟ" in text and sch.SESSIONS[OWNER]["step"] == "channel"
+        assert "SETDELAY CONFIGURATION" in text and sch.SESSIONS[OWNER]["step"] == "channel"
         q = await press(OWNER, "abort")
         assert "Sᴄʜᴇᴅᴜʟᴇ Mᴀɴᴀɢᴇʀ Cʟᴏsᴇᴅ" in edited(q)[0] and OWNER not in sch.SESSIONS
 
@@ -1778,7 +1778,7 @@ class TestDailyCreation:
         assert "sch:ty:daily" in callbacks(markup)
         q = await press(OWNER, "ty:daily")
         text, markup = edited(q)
-        assert "Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ" in text and "ᴀᴅᴅ ᴄʜᴀɴɴᴇʟ" in text
+        assert "SETDELAY CONFIGURATION" in text and "Please enter the Channel ID" in text
         assert callbacks(markup) == ["sch:hm", "sch:abort"]
         reply = text_msg(OWNER, str(channel.id))
         await sch.handle_input(reply)
@@ -1830,7 +1830,7 @@ class TestDailyCreation:
     async def test_manage_button(self, channel):
         await open_home()
         text, markup = edited(await press(OWNER, "mg"))
-        assert "ᴀᴅᴅ ᴄʜᴀɴɴᴇʟ" in text
+        assert "SETDELAY CONFIGURATION" in text
         assert callbacks(markup) == ["sch:hm", "sch:abort"]
         reply = text_msg(OWNER, str(channel.id))
         await sch.handle_input(reply)
@@ -1841,7 +1841,7 @@ class TestDailyCreation:
         await press(OWNER, "ty:daily")
         await sch.handle_input(text_msg(OWNER, "nope"))
         text, _ = edited(await press(OWNER, "retry"))
-        assert "Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ" in text and sch.SESSIONS[OWNER]["kind"] == "daily"
+        assert "SETDELAY CONFIGURATION" in text and sch.SESSIONS[OWNER]["kind"] == "daily"
 
     async def test_typed_time_and_the_one_minute_lead(self, channel, telegram, clock):
         await compose_and_preview(channel.id, telegram, kind="daily")

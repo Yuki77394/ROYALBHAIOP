@@ -216,8 +216,7 @@ async def setlink_private_start(_, message: Message):
     async with LOCK:
         SESSIONS[message.from_user.id] = {"step": "channel_id"}
     await message.reply_text(
-        "🔗 <b>LINK RESTRICTION</b>\n\n"
-        + CHANNEL_INPUT_PROMPT,
+        CHANNEL_INPUT_PROMPT,
         reply_markup=_cancel_menu(),
     )
 
@@ -265,8 +264,7 @@ async def setlink_callback(_, query: CallbackQuery):
             session["step"] = "channel_id"
             with suppress(Exception):
                 await query.message.edit_text(
-                    "🔗 <b>LINK RESTRICTION</b>\n\n"
-                    + CHANNEL_INPUT_PROMPT,
+                    CHANNEL_INPUT_PROMPT,
                     reply_markup=_cancel_menu(),
                 )
         else:
@@ -336,8 +334,8 @@ async def setlink_channel_input(_, message: Message):
     if not session or session.get("step") != "channel_id":
         return
     raw = (message.text or message.caption or "").strip()
-    # Shared resolver: numeric ID, @username, public t.me link,
-    # private/approval invite link.
+    # Shared resolver: numeric Channel ID only — links, @usernames and
+    # invite links are rejected with a clear error.
     try:
         channel_id, _resolved_chat = await resolve_channel_input(raw)
     except ChannelResolutionError as exc:
