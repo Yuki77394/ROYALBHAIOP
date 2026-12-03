@@ -35,6 +35,10 @@ from gap_harness import (_raw_channel, _raw_media, _raw_user, at, dispatch,
                          registered_groups, run_worker_until, settings,
                          tg_post)
 from pyrogram import ContinuePropagation, raw, types, utils
+
+from SWAGGYMUSIC.utils.channel_resolution import CHANNEL_INPUT_PROMPT
+from SWAGGYMUSIC.utils.text_style import (LBL_DISABLED, LBL_ENABLED,
+                                          LBL_STATUS, small_caps)
 from pyrogram.enums import (ChatMemberStatus, ChatType, MessageMediaType,
                             MessageServiceType)
 from pyrogram.errors import FloodWait
@@ -534,14 +538,14 @@ class TestUnauthorized:
         app.get_chat_member = _bot_admin_user(RuntimeError("no longer an admin"))
         query = _query(uid, f"setforward:enable:{channel.chat_id}")
         await fwd_mod.setforward_callback(app, query)
-        query.answer.assert_any_call("You cannot manage this channel.", show_alert=True)
+        query.answer.assert_any_call(small_caps("You cannot manage this channel."), show_alert=True)
         assert uid not in fwd_mod.SESSIONS
         assert not (await settings(channel.chat_id)).get("forward_filter_enabled")
 
     async def test_crafted_callback_without_a_session_is_rejected(self, channel):
         query = _query(6103, f"setforward:enable:{channel.chat_id}")
         await fwd_mod.setforward_callback(app, query)
-        query.answer.assert_any_call("Setup expired. Use /setforward again.", show_alert=True)
+        query.answer.assert_any_call(small_caps("Setup expired. Use") + " /setforward " + small_caps("again."), show_alert=True)
         assert not (await settings(channel.chat_id)).get("forward_filter_enabled")
 
     async def test_crafted_callback_for_another_channel_is_rejected(self, channel):
@@ -551,7 +555,7 @@ class TestUnauthorized:
         try:
             query = _query(uid, f"setforward:disable:{channel.chat_id}")
             await fwd_mod.setforward_callback(app, query)
-            query.answer.assert_any_call("Setup expired. Use /setforward again.", show_alert=True)
+            query.answer.assert_any_call(small_caps("Setup expired. Use") + " /setforward " + small_caps("again."), show_alert=True)
             assert (await settings(channel.chat_id))["forward_filter_enabled"] is True
         finally:
             fwd_mod.SESSIONS.pop(uid, None)
@@ -741,7 +745,7 @@ class TestPrivateWizard:
     async def _to_menu(self, channel, uid):
         start = _private_msg(uid)
         await fwd_mod.setforward_private_start(app, start)
-        assert "SETDELAY CONFIGURATION" in start.reply_text.await_args.args[0]
+        assert CHANNEL_INPUT_PROMPT in start.reply_text.await_args.args[0]
         app.get_chat = AsyncMock(return_value=_channel_obj(channel.chat_id))
         app.get_chat_member = AsyncMock(return_value=_member(ChatMemberStatus.OWNER))
         msg = _private_msg(uid, str(channel.chat_id))
@@ -751,7 +755,7 @@ class TestPrivateWizard:
     async def test_enable_flow(self, channel, quiet):
         uid = 7101
         menu = await self._to_menu(channel, uid)
-        assert "<b>Current status:</b> OFF 🔴" in menu.reply_text.await_args.args[0]
+        assert f"<b>{LBL_STATUS}:</b> {LBL_DISABLED}" in menu.reply_text.await_args.args[0]
         buttons = [b.callback_data for row in menu.reply_text.await_args.kwargs["reply_markup"].inline_keyboard
                    for b in row]
         assert buttons == [f"setforward:enable:{channel.chat_id}",
@@ -761,7 +765,7 @@ class TestPrivateWizard:
         query = _query(uid, f"setforward:enable:{channel.chat_id}")
         await fwd_mod.setforward_callback(app, query)
         assert (await settings(channel.chat_id))["forward_filter_enabled"] is True
-        assert "FORWARD POST REMOVER ENABLED 🟢" in query.message.edit_text.await_args.args[0]
+        assert small_caps("Forward Post Remover Enabled") in query.message.edit_text.await_args.args[0]
         # The wizard stays alive so ⬅️ BACK can reopen the menu.
         assert uid in fwd_mod.SESSIONS
         assert quiet.log.await_args.kwargs["source"] == "PRIVATE CHAT"
@@ -770,11 +774,11 @@ class TestPrivateWizard:
         uid = 7102
         await enable_forward(channel.chat_id)
         menu = await self._to_menu(channel, uid)
-        assert "<b>Current status:</b> ON 🟢" in menu.reply_text.await_args.args[0]
+        assert f"<b>{LBL_STATUS}:</b> {LBL_ENABLED}" in menu.reply_text.await_args.args[0]
         query = _query(uid, f"setforward:disable:{channel.chat_id}")
         await fwd_mod.setforward_callback(app, query)
         assert not (await settings(channel.chat_id)).get("forward_filter_enabled")
-        assert "FORWARD POST REMOVER DISABLED 🔴" in query.message.edit_text.await_args.args[0]
+        assert small_caps("Forward Post Remover Disabled") in query.message.edit_text.await_args.args[0]
 
     async def test_cancel_clears_the_session(self, channel):
         uid = 7103
@@ -788,7 +792,7 @@ class TestPrivateWizard:
         try:
             msg = _private_msg(uid, "not-a-number")
             await fwd_mod.setforward_channel_input(app, msg)
-            assert "Invalid Channel ID" in msg.reply_text.await_args.args[0]
+            assert small_caps("Invalid Channel ID") in msg.reply_text.await_args.args[0]
             assert uid in fwd_mod.SESSIONS                 # kept for a retry
         finally:
             fwd_mod.SESSIONS.pop(uid, None)

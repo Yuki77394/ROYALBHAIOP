@@ -21,8 +21,8 @@
 #     /setdelay off  → SILENT IGNORE    (command deleted, no response, no DB change)
 #
 #   PRIVATE BOT CHAT (this file):
-#     /setgap   → Channel ID → [🟢 ENABLE] [🔴 DISABLE] → duration (for ENABLE)
-#     /setdelay → Channel ID → [🟢 ENABLE] [🔴 DISABLE] → duration (for ENABLE)
+#     /setgap   → Channel ID → [ENABLE] [DISABLE] → duration (for ENABLE)
+#     /setdelay → Channel ID → [ENABLE] [DISABLE] → duration (for ENABLE)
 #
 # The private chat supports BOTH enable and disable.  The channel only
 # supports enable/update.  This is enforced in backend logic, not just UI.
@@ -70,6 +70,20 @@ from SWAGGYMUSIC.utils.channel_resolution import (
     ChannelResolutionError,
     resolve_channel_input,
 )
+from SWAGGYMUSIC.utils.text_style import (
+    BTN_BACK,
+    BTN_CANCEL,
+    BTN_DISABLE,
+    BTN_ENABLE,
+    LBL_CHANNEL,
+    LBL_CHANNEL_ID,
+    LBL_USERNAME,
+    SYM_CONFIG,
+    SYM_INFO,
+    SYM_OFF,
+    SYM_ON,
+    small_caps,
+)
 
 log = LOGGER(__name__)
 
@@ -113,10 +127,10 @@ def _parse_duration(value: str):
 
 
 INVALID_DURATION_TEXT = (
-    "❌ <b>Invalid duration.</b>\n\n"
-    "Use: <code>30s</code> or <code>5m</code> or <code>1h</code>\n"
-    "Minimum: 3 seconds\n"
-    "Maximum: 24 hours"
+    SYM_OFF + " <b>" + small_caps("Invalid duration") + ".</b>\n\n"
+    + small_caps("Use:") + " <code>30s</code> " + small_caps("or") + " <code>5m</code> " + small_caps("or") + " <code>1h</code>\n"
+    + small_caps("Minimum:") + " 3 " + small_caps("seconds") + "\n"
+    + small_caps("Maximum:") + " 24 " + small_caps("hours")
 )
 
 
@@ -145,24 +159,24 @@ def _action_menu(feature: str, channel_id: int):
         [
             [
                 InlineKeyboardButton(
-                    text="🟢 ENABLE",
+                    text=BTN_ENABLE,
                     callback_data=f"{PREFIX}:enable:{feature}:{channel_id}",
                     style=ButtonStyle.SUCCESS,
                 ),
                 InlineKeyboardButton(
-                    text="🔴 DISABLE",
+                    text=BTN_DISABLE,
                     callback_data=f"{PREFIX}:disable:{feature}:{channel_id}",
                     style=ButtonStyle.DANGER,
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    text="⬅️ BACK",
+                    text=BTN_BACK,
                     callback_data=f"{PREFIX}:back:channel:{feature}",
                     style=ButtonStyle.PRIMARY,
                 ),
                 InlineKeyboardButton(
-                    text="❌ CANCEL",
+                    text=BTN_CANCEL,
                     callback_data=f"{PREFIX}:cancel:{feature}",
                     style=ButtonStyle.DANGER,
                 ),
@@ -176,7 +190,7 @@ def _cancel_menu(feature: str):
         [
             [
                 InlineKeyboardButton(
-                    text="❌ CANCEL",
+                    text=BTN_CANCEL,
                     callback_data=f"{PREFIX}:cancel:{feature}",
                     style=ButtonStyle.DANGER,
                 ),
@@ -186,7 +200,7 @@ def _cancel_menu(feature: str):
 
 
 def _back_action_menu(feature: str, channel_id: int):
-    """A single ⬅️ BACK row — reopens the ENABLE/DISABLE action menu.
+    """A single BACK row — reopens the ENABLE/DISABLE action menu.
 
     The selected channel is preserved: Back never restarts the wizard
     and never asks for the channel again.
@@ -195,7 +209,7 @@ def _back_action_menu(feature: str, channel_id: int):
         [
             [
                 InlineKeyboardButton(
-                    text="⬅️ BACK",
+                    text=BTN_BACK,
                     callback_data=f"{PREFIX}:back:action:{feature}:{channel_id}",
                     style=ButtonStyle.PRIMARY,
                 ),
@@ -205,17 +219,17 @@ def _back_action_menu(feature: str, channel_id: int):
 
 
 def _back_cancel_menu(feature: str, channel_id: int):
-    """⬅️ BACK (to the action menu) + ❌ CANCEL for input screens."""
+    """BACK (to the action menu) + CANCEL for input screens."""
     return InlineKeyboardMarkup(
         [
             [
                 InlineKeyboardButton(
-                    text="⬅️ BACK",
+                    text=BTN_BACK,
                     callback_data=f"{PREFIX}:back:action:{feature}:{channel_id}",
                     style=ButtonStyle.PRIMARY,
                 ),
                 InlineKeyboardButton(
-                    text="❌ CANCEL",
+                    text=BTN_CANCEL,
                     callback_data=f"{PREFIX}:cancel:{feature}",
                     style=ButtonStyle.DANGER,
                 ),
@@ -227,7 +241,7 @@ def _back_cancel_menu(feature: str, channel_id: int):
 async def _render_action_menu(query, feature: str, channel_id: int) -> None:
     """Re-render the ENABLE/DISABLE action menu for ``channel_id``.
 
-    The shared target of every ⬅️ BACK press below the action menu:
+    The shared target of every BACK press below the action menu:
     valid wizard state (feature + channel) is preserved.
     """
     session = SESSIONS.get(query.from_user.id)
@@ -241,10 +255,10 @@ async def _render_action_menu(query, feature: str, channel_id: int) -> None:
     ch_title = _format_channel_title(chat)
     ch_uname = _format_channel_username(chat)
     await query.message.edit_text(
-        "📌 <b>Channel:</b> " + ch_title + "\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
-        "🔗 <b>Username:</b> " + ch_uname + "\n\n"
-        "<b>Choose an action:</b>",
+        "<b>" + LBL_CHANNEL + ":</b> " + ch_title + "\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
+        "<b>" + LBL_USERNAME + ":</b> " + ch_uname + "\n\n"
+        "<b>" + small_caps("Choose an action") + ":</b>",
         reply_markup=_action_menu(feature, channel_id),
     )
 
@@ -315,9 +329,9 @@ async def setconfig_cancel_cmd(_, message: Message):
     user_id = message.from_user.id
     if user_id in SESSIONS:
         SESSIONS.pop(user_id, None)
-        await message.reply_text("❌ <b>Configuration cancelled.</b>")
+        await message.reply_text(SYM_OFF + " <b>" + small_caps("Configuration cancelled") + ".</b>")
     else:
-        await message.reply_text("❌ No active configuration session.")
+        await message.reply_text(SYM_OFF + " " + small_caps("No active configuration session."))
 
 
 # ---------------------------------------------------------------------------
@@ -340,13 +354,13 @@ async def setconfig_callbacks(_, query: CallbackQuery):
         SESSIONS.pop(user_id, None)
         await query.answer("Cancelled")
         with suppress(Exception):
-            await query.message.edit_text("❌ <b>Configuration cancelled.</b>")
+            await query.message.edit_text(SYM_OFF + " <b>" + small_caps("Configuration cancelled") + ".</b>")
         return
 
     # Session must exist for any other callback
     if not session:
         return await query.answer(
-            "This setup has expired. Use /setgap or /setdelay again.",
+            small_caps("This setup has expired. Use") + " /setgap " + small_caps("or") + " /setdelay " + small_caps("again."),
             show_alert=True,
         )
 
@@ -424,14 +438,15 @@ async def setconfig_callbacks(_, query: CallbackQuery):
         session["channel_id"] = channel_id
         session["step"] = "duration"
 
-        await query.answer("Enable selected")
+        await query.answer(small_caps("Enable selected"))
         with suppress(Exception):
-            header = "🟢 SETGAP ENABLE" if feature == "setgap" else "🟢 SETDELAY ENABLE"
+            header = (SYM_ON + " " + small_caps("Setgap Enable") if feature == "setgap"
+                      else SYM_ON + " " + small_caps("Setdelay Enable"))
             field = "gap" if feature == "setgap" else "deletion delay"
             await query.message.edit_text(
                 f"<b>{header}</b>\n\n"
-                f"Please enter the <b>{field} duration</b>.\n\n"
-                "<i>Examples:\n<code>30s</code>\n<code>5m</code>\n<code>10m</code>\n<code>1h</code></i>",
+                + small_caps("Please enter the <b>") + field + small_caps("</b> duration.") + "\n\n"
+                "<i>" + small_caps("Examples:") + "\n<code>30s</code>\n<code>5m</code>\n<code>10m</code>\n<code>1h</code></i>",
                 reply_markup=_back_cancel_menu(feature, channel_id),
             )
         return
@@ -470,7 +485,7 @@ async def setconfig_callbacks(_, query: CallbackQuery):
                 await query.message.edit_text(reason)
             return
 
-        await query.answer("Disabling…")
+        await query.answer(small_caps("Disabling…"))
 
         # Resolve the chat for logging
         chat = None
@@ -485,14 +500,16 @@ async def setconfig_callbacks(_, query: CallbackQuery):
         if success:
             ch_title = _format_channel_title(chat) if chat else "Not Available"
             ch_id = channel_id
-            header = "🔴 SETGAP DISABLED" if feature == "setgap" else "🔴 SETDELAY DISABLED"
+            header = (SYM_OFF + " " + small_caps("Setgap Disabled") if feature == "setgap"
+                      else SYM_OFF + " " + small_caps("Setdelay Disabled"))
 
             with suppress(Exception):
                 await query.message.edit_text(
                     f"<b>{header}</b>\n\n"
-                    f"📌 <b>Channel:</b> {ch_title}\n"
-                    f"🆔 <b>Channel ID:</b> <code>{ch_id}</code>\n\n"
-                    f"{'SETGAP' if feature == 'setgap' else 'SETDELAY'} has been disabled successfully.",
+                    f"<b>{LBL_CHANNEL}:</b> {ch_title}\n"
+                    f"<b>{LBL_CHANNEL_ID}:</b> <code>{ch_id}</code>\n\n"
+                    + small_caps("SETGAP" if feature == "setgap" else "SETDELAY") + " "
+                    + small_caps("has been disabled successfully."),
                     reply_markup=_back_action_menu(feature, channel_id),
                 )
 
@@ -511,16 +528,16 @@ async def setconfig_callbacks(_, query: CallbackQuery):
         else:
             with suppress(Exception):
                 await query.message.edit_text(
-                    "❌ <b>Failed to disable.</b>\n\n"
-                    "The configuration may not have been enabled, "
-                    "or the channel is inaccessible.",
+                    SYM_OFF + " <b>" + small_caps("Failed to disable") + ".</b>\n\n"
+                    + small_caps("The configuration may not have been enabled, "
+                    "or the channel is inaccessible."),
                 )
 
-        # Keep the wizard alive so ⬅️ BACK reopens the action menu.
+        # Keep the wizard alive so BACK reopens the action menu.
         session["step"] = "action"
         return
 
-    await query.answer("Unknown option.", show_alert=True)
+    await query.answer(small_caps("Unknown option."), show_alert=True)
 
 
 # ---------------------------------------------------------------------------
@@ -585,10 +602,10 @@ async def setconfig_input(_, message: Message):
         ch_uname = _format_channel_username(chat)
 
         await message.reply_text(
-            "📌 <b>Channel:</b> " + ch_title + "\n"
-            f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
-            "🔗 <b>Username:</b> " + ch_uname + "\n\n"
-            "<b>Choose an action:</b>",
+            "<b>" + LBL_CHANNEL + ":</b> " + ch_title + "\n"
+            f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
+            "<b>" + LBL_USERNAME + ":</b> " + ch_uname + "\n\n"
+            "<b>" + small_caps("Choose an action") + ":</b>",
             reply_markup=_action_menu(feature, channel_id),
         )
         return
@@ -611,7 +628,7 @@ async def setconfig_input(_, message: Message):
         if not channel_id:
             SESSIONS.pop(user_id, None)
             return await message.reply_text(
-                "❌ Session expired. Please use /setgap or /setdelay again."
+                SYM_OFF + " " + small_caps("Session expired. Please use /setgap or /setdelay again.")
             )
 
         # ─── RE-VERIFY channel-admin permission before the actual DB write ──
@@ -637,17 +654,19 @@ async def setconfig_input(_, message: Message):
 
         ch_title = _format_channel_title(chat) if chat else "Not Available"
         duration_str = _format_duration(seconds)
-        header = "🟢 SETGAP ENABLED" if feature == "setgap" else "🟢 SETDELAY ENABLED"
+        header = (SYM_ON + " " + small_caps("Setgap Enabled") if feature == "setgap"
+                  else SYM_ON + " " + small_caps("Setdelay Enabled"))
         field = "Gap" if feature == "setgap" else "Delay"
 
         if status == "ENABLED":
             with suppress(Exception):
                 await message.reply_text(
                     f"<b>{header}</b>\n\n"
-                    f"📌 <b>Channel:</b> {ch_title}\n"
-                    f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
-                    f"⏱ <b>{field}:</b> <code>{duration_str}</code>\n\n"
-                    f"{'SETGAP' if feature == 'setgap' else 'SETDELAY'} has been enabled successfully.",
+                    f"<b>{LBL_CHANNEL}:</b> {ch_title}\n"
+                    f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
+                    f"<b>{small_caps(field)}:</b> <code>{duration_str}</code>\n\n"
+                    + small_caps("SETGAP" if feature == "setgap" else "SETDELAY") + " "
+                    + small_caps("has been enabled successfully."),
                     reply_markup=_back_action_menu(feature, channel_id),
                 )
             with suppress(Exception):
@@ -666,15 +685,17 @@ async def setconfig_input(_, message: Message):
 
         elif status == "UPDATED":
             old_val = _get_old_value(channel_id, feature)
-            header_upd = "⚙️ SETGAP UPDATED" if feature == "setgap" else "⚙️ SETDELAY UPDATED"
+            header_upd = (SYM_CONFIG + " " + small_caps("Setgap Updated") if feature == "setgap"
+                          else SYM_CONFIG + " " + small_caps("Setdelay Updated"))
             with suppress(Exception):
                 await message.reply_text(
                     f"<b>{header_upd}</b>\n\n"
-                    f"📌 <b>Channel:</b> {ch_title}\n"
-                    f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
-                    f"⏱ <b>Previous {field}:</b> <code>{old_val}</code>\n"
-                    f"⏱ <b>New {field}:</b> <code>{duration_str}</code>\n\n"
-                    f"{'SETGAP' if feature == 'setgap' else 'SETDELAY'} has been updated successfully.",
+                    f"<b>{LBL_CHANNEL}:</b> {ch_title}\n"
+                    f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
+                    f"<b>{small_caps('Previous')} {small_caps(field)}:</b> <code>{old_val}</code>\n"
+                    f"<b>{small_caps('New')} {small_caps(field)}:</b> <code>{duration_str}</code>\n\n"
+                    + small_caps("SETGAP" if feature == "setgap" else "SETDELAY") + " "
+                    + small_caps("has been updated successfully."),
                     reply_markup=_back_action_menu(feature, channel_id),
                 )
             with suppress(Exception):
@@ -697,23 +718,24 @@ async def setconfig_input(_, message: Message):
             # Same value was already configured — no state change, no log.
             with suppress(Exception):
                 await message.reply_text(
-                    f"ℹ️ <b>No change needed.</b>\n\n"
-                    f"📌 <b>Channel:</b> {ch_title}\n"
-                    f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
-                    f"{'SETGAP' if feature == 'setgap' else 'SETDELAY'} is already set to "
-                    f"<code>{duration_str}</code>.",
+                    SYM_INFO + " <b>" + small_caps("No change needed") + ".</b>\n\n"
+                    f"<b>{LBL_CHANNEL}:</b> {ch_title}\n"
+                    f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
+                    + small_caps("SETGAP" if feature == "setgap" else "SETDELAY") + " "
+                    + small_caps("is already set to")
+                    + f" <code>{duration_str}</code>.",
                     reply_markup=_back_action_menu(feature, channel_id),
                 )
 
         else:
             with suppress(Exception):
                 await message.reply_text(
-                    "❌ <b>Configuration failed.</b>\n\n"
-                    "Please try again.",
+                    SYM_OFF + " <b>" + small_caps("Configuration failed") + ".</b>\n\n"
+                    + small_caps("Please try again."),
                     reply_markup=_back_action_menu(feature, channel_id),
                 )
 
-        # Keep the wizard alive so ⬅️ BACK reopens the action menu for
+        # Keep the wizard alive so BACK reopens the action menu for
         # the same channel (Cancel ends it separately).
         session["step"] = "action"
         return

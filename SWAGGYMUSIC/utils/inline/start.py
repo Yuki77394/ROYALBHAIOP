@@ -48,12 +48,12 @@ def private_panel(_):
         ],
         [
             InlineKeyboardButton(
-                text="⌯ ᴏᴡɴᴇʀ ⌯",
+                text="Oᴡɴᴇʀ",
                 user_id=config.OWNER_ID,
                 style=ButtonStyle.SUCCESS,
             ),
             InlineKeyboardButton(
-                text="⌯ ɴᴇᴛᴡᴏʀᴋ ⌯",
+                text="Nᴇᴛᴡᴏʀᴋ",
                 url="https://t.me/SpIcYxNeTwOrK",
                 style=ButtonStyle.SUCCESS,
             ),

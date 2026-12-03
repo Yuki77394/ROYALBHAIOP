@@ -188,7 +188,7 @@ async def verify_channel_admin(
         channel_id = int(channel_id)
         user_id = int(user_id)
     except (TypeError, ValueError):
-        return False, "❌ <b>Invalid channel or user ID.</b>"
+        return False, "× <b>Invalid channel or user ID.</b>"
 
     # ─── 2. Bot must be able to access the chat ───────────────────────
     try:
@@ -201,7 +201,7 @@ async def verify_channel_admin(
             channel_id, user_id, type(exc).__name__, exc,
         )
         return False, (
-            "❌ <b>I can't access that chat.</b>\n\n"
+            "× <b>I can't access that chat.</b>\n\n"
             "Make sure I'm a member of the chat (and an admin, if it's a "
             "channel). If the chat is private, add me as an admin first.\n\n"
             f"<code>{type(exc).__name__}</code>"
@@ -216,21 +216,21 @@ async def verify_channel_admin(
             channel_id, type(exc).__name__, exc,
         )
         return False, (
-            "❌ <b>I couldn't verify my own permissions in that chat.</b>\n\n"
+            "× <b>I couldn't verify my own permissions in that chat.</b>\n\n"
             "Please try again in a moment. If the problem persists, re-add "
             "me as an admin in the chat."
         )
 
     if require_delete and not _bot_can_delete(bot_member):
         return False, (
-            "❌ <b>I need <i>Delete Messages</i> permission in that chat.</b>\n\n"
+            "× <b>I need <i>Delete Messages</i> permission in that chat.</b>\n\n"
             "Please promote me as an admin with the <b>Delete Messages</b> "
             "right enabled, then try again."
         )
 
     if require_post and not _bot_can_post(bot_member):
         return False, (
-            "❌ <b>I need <i>Post Messages</i> permission in that channel.</b>\n\n"
+            "× <b>I need <i>Post Messages</i> permission in that channel.</b>\n\n"
             "Please promote me as an admin with the <b>Post Messages</b> "
             "right enabled, then try again."
         )
@@ -251,7 +251,7 @@ async def verify_channel_admin(
             user_id, channel_id, type(exc).__name__, exc,
         )
         return False, (
-            "❌ <b>I couldn't verify your admin status in that chat.</b>\n\n"
+            "× <b>I couldn't verify your admin status in that chat.</b>\n\n"
             "This usually means I don't have permission to see the chat's "
             "member list. Make sure I'm an admin with <b>Invite Users</b> "
             "or <b>Manage Chat</b> rights, or that you are visibly an admin "
@@ -261,7 +261,7 @@ async def verify_channel_admin(
 
     if not _user_is_admin(user_member):
         return False, (
-            "❌ <b>You are not an admin of that chat.</b>\n\n"
+            "× <b>You are not an admin of that chat.</b>\n\n"
             "Only the channel owner or an administrator can manage this "
             "bot's settings for that chat."
         )

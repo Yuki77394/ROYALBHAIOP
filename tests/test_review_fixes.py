@@ -797,7 +797,7 @@ def _delivered_log_text(chat_id, message_id, kind="deleted"):
         f"Channel: Ch\n"
         f"Channel ID: {chat_id}\n"
         f"Post ID: {message_id}\n"
-        f"\n🧾 <code>EK:{tag}</code>"
+        f"\n▪ <code>EK:{tag}</code>"
     )
 
 
@@ -863,7 +863,7 @@ class TestEventKeyTagsUnit:
             f"POST DELETION FAILED\n"
             f"Channel ID: -1006669100\n"
             f"Post ID: 91200\n"
-            f"\n🧾 <code>EK:{failed_tag}</code>"
+            f"\n▪ <code>EK:{failed_tag}</code>"
         )
         assert logger_mod.find_event_tag_in_text(text, failed_tag)
         assert not logger_mod.find_event_tag_in_text(text, deleted_tag)

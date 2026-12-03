@@ -37,6 +37,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pyrogram
 import pytest
+
+from SWAGGYMUSIC.utils.text_style import small_caps as _sc_ui
 from gap_harness import (_raw_channel, _raw_media, _raw_user, dispatch,
                          dispatch_callback, registered_groups)
 from pyrogram import StopPropagation, raw, types, utils
@@ -659,7 +661,7 @@ class TestAccess:
         assert "Sᴄʜᴇᴅᴜʟᴇᴅ Pᴏsᴛs" in call.args[0]
         assert callbacks(call.kwargs["reply_markup"]) == ["sch:ty:once", "sch:ty:daily", "sch:mg", "sch:abort"]
         assert labels(call.kwargs["reply_markup"]) == [
-            "📌 Oɴᴇ-Tɪᴍᴇ Sᴄʜᴇᴅᴜʟᴇ", "🔁 Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ", "📋 Mᴀɴᴀɢᴇ Sᴄʜᴇᴅᴜʟᴇs", "❌ Cᴀɴᴄᴇʟ"]
+            "◇ Oɴᴇ-Tɪᴍᴇ Sᴄʜᴇᴅᴜʟᴇ", "◇ Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ", "≡ Mᴀɴᴀɢᴇ Sᴄʜᴇᴅᴜʟᴇs", "× Cᴀɴᴄᴇʟ"]
 
     async def test_everyone_else_gets_no_answer(self, me):
         msg = self._command(STRANGER, "/Schedule")
@@ -690,7 +692,7 @@ class TestAccess:
     async def test_owner_bypasses_the_channel_admin_check(self, channel):
         channel.user_status = ChatMemberStatus.MEMBER
         text, _markup = await open_channel(OWNER, channel.id)
-        assert "No scheduled posts found for this channel." in text
+        assert _sc_ui("No scheduled posts found for this channel.") in text
 
     async def test_not_in_help_menu_or_start_message(self):
         from strings import get_string, helpers
@@ -720,7 +722,7 @@ class TestChannelValidation:
     @pytest.mark.parametrize("text", ["abc", "not a channel!!", "https://spam.com/x", ""])
     async def test_unrecognisable_input(self, channel, text):
         reply, markup = await open_channel(OWNER, text or " ")
-        assert "Invalid Channel ID" in reply
+        assert _sc_ui("Invalid Channel ID") in reply
         assert callbacks(markup) == ["sch:retry", "sch:abort"]
 
     @pytest.mark.parametrize("text", ["12345", "-12345", "-100"])
@@ -729,25 +731,25 @@ class TestChannelValidation:
         SAME _check_channel validation as before (harness: the bot is in
         the channel, so they open the manager)."""
         reply, _markup = await open_channel(OWNER, text)
-        assert "No scheduled posts found for this channel." in reply
+        assert _sc_ui("No scheduled posts found for this channel.") in reply
 
     async def test_username_string_is_rejected_not_resolved(self, channel):
         """A username is NO LONGER resolved through Telegram: the shared
         parser rejects it outright with the numeric-ID error (never
         leaks a raw string into the session)."""
         reply, markup = await open_channel(OWNER, "@no_such_channel")
-        assert "Invalid Channel ID" in reply
+        assert _sc_ui("Invalid Channel ID") in reply
         assert callbacks(markup) == ["sch:retry", "sch:abort"]
 
     async def test_unreachable_channel(self, channel):
         channel.reachable = False
         reply, markup = await open_channel(OWNER, channel.id)
-        assert "can't access that channel" in reply and callbacks(markup) == ["sch:retry", "sch:abort"]
+        assert _sc_ui("can't access that channel") in reply and callbacks(markup) == ["sch:retry", "sch:abort"]
 
     async def test_groups_are_not_channels(self, channel):
         channel.chat_type = ChatType.SUPERGROUP
         reply, _ = await open_channel(OWNER, channel.id)
-        assert "not a channel" in reply
+        assert _sc_ui("not a channel") in reply
 
     async def test_bot_needs_post_rights(self, channel):
         channel.bot_can_post = False
@@ -758,7 +760,7 @@ class TestChannelValidation:
         await open_channel(OWNER, "nope")
         q = await press(OWNER, "retry")
         text, markup = edited(q)
-        assert "SETDELAY CONFIGURATION" in text and sch.SESSIONS[OWNER]["step"] == "channel"
+        assert sch.CHANNEL_INPUT_PROMPT in text and sch.SESSIONS[OWNER]["step"] == "channel"
         q = await press(OWNER, "abort")
         assert "Sᴄʜᴇᴅᴜʟᴇ Mᴀɴᴀɢᴇʀ Cʟᴏsᴇᴅ" in edited(q)[0] and OWNER not in sch.SESSIONS
 
@@ -770,10 +772,10 @@ class TestChannelValidation:
 class TestList:
     async def test_empty_list(self, channel):
         text, markup = await open_channel(OWNER, channel.id)
-        assert "No scheduled posts found for this channel." in text
+        assert _sc_ui("No scheduled posts found for this channel.") in text
         assert callbacks(markup) == [f"sch:new:{channel.id}", f"sch:ls:{channel.id}:p:0",
                                      f"sch:ls:{channel.id}:h:0", "sch:x"]
-        assert labels(markup) == ["➕ Aᴅᴅ Nᴇᴡ", "🔄 Rᴇғʀᴇsʜ", "📜 Hɪsᴛᴏʀʏ", "❌ Cʟᴏsᴇ"]
+        assert labels(markup) == ["+ Aᴅᴅ Nᴇᴡ", "Rᴇғʀᴇsʜ", "≡ Hɪsᴛᴏʀʏ", "× Cʟᴏsᴇ"]
 
     async def test_posts_with_ist_times_and_status(self, channel):
         a = await schedule_doc(channel.id, text="Welcome Post", when=st.ist_timestamp(date(2026, 11, 5), 22, 30))
@@ -782,9 +784,9 @@ class TestList:
         await schedule_doc(channel.id, text="Old news", status=store.STATUS_SENT)
         text, markup = await open_channel(OWNER, channel.id)
         assert (f"<b>1.</b> Welcome Post · <code>#{a['schedule_id']}</code>\n"
-                "   📅 05-11-2026\n   ⏰ 10:30 PM IST\n   Type: 📌 One-Time\n   Status: 🟢 Scheduled") in text
+                "   Dᴀᴛᴇ: 05-11-2026\n   Tɪᴍᴇ: 10:30 PM IST\n   Tʏᴘᴇ: ◆ Oɴᴇ-Tɪᴍᴇ\n   Sᴛᴀᴛᴜs: ▪ Sᴄʜᴇᴅᴜʟᴇᴅ") in text
         assert (f"<b>2.</b> Announcement · <code>#{b['schedule_id']}</code>\n"
-                "   📅 06-11-2026\n   ⏰ 09:00 AM IST\n   Type: 📌 One-Time\n   Status: 🔴 Failed") in text
+                "   Dᴀᴛᴇ: 06-11-2026\n   Tɪᴍᴇ: 09:00 AM IST\n   Tʏᴘᴇ: ◆ Oɴᴇ-Tɪᴍᴇ\n   Sᴛᴀᴛᴜs: × Fᴀɪʟᴇᴅ") in text
         assert "Old news" not in text, "sent posts are not pending"
         assert callbacks(markup)[:2] == [f"sch:it:{a['schedule_id']}:p:0", f"sch:it:{b['schedule_id']}:p:0"]
         q = await press(OWNER, f"ls:{channel.id}:h:0")
@@ -795,7 +797,7 @@ class TestList:
             await schedule_doc(channel.id, text=f"Post {i:02d}", when=NOW + 3600 * (i + 1))
         text, markup = await open_channel(OWNER, channel.id)
         assert "Post 00" in text and "Post 04" in text and "Post 05" not in text
-        assert "Page 1/3 · 12 posts" in text
+        assert _sc_ui("Page") + " 1/3 · 12 " + _sc_ui("posts") in text
         assert f"sch:ls:{channel.id}:p:1" in callbacks(markup)
         q = await press(OWNER, f"ls:{channel.id}:p:2")
         page3, markup3 = edited(q)
@@ -845,17 +847,17 @@ class TestAddNew:
         assert session["step"] == "preview"
         preview = telegram.to(OWNER)
         assert wire(preview[0].entities) == wire(rich_entities()), "exact preview first"
-        assert "Pʀᴇᴠɪᴇᴡ" in preview[1].message and "1 custom emoji" in preview[1].message
+        assert "Pʀᴇᴠɪᴇᴡ" in preview[1].message and _sc_ui("1 custom emoji") in preview[1].message
         q = await press(OWNER, "nx")
         assert "Sᴇʟᴇᴄᴛ Dᴀᴛᴇ" in edited(q)[0]
         q = await pick(OWNER, date(2026, 11, 5), 22, 30)
         text, markup = edited(q)
         assert "Cᴏɴғɪʀᴍ Sᴄʜᴇᴅᴜʟᴇᴅ Pᴏsᴛ" in text
-        assert f"📌 <b>Channel:</b> <code>{channel.id}</code>" in text
-        assert "🗂 <b>Schedule Type:</b> 📌 One-Time" in text
-        assert "📅 <b>Start Date:</b> 05-11-2026" in text and "⏰ <b>Time:</b> 10:30 PM IST" in text
-        assert "⏭ <b>Next Execution:</b> 05-11-2026 10:30 PM IST" in text
-        assert labels(markup) == ["✅ Cᴏɴғɪʀᴍ Sᴄʜᴇᴅᴜʟᴇ", "📅 Cʜᴀɴɢᴇ Dᴀᴛᴇ", "🕒 Cʜᴀɴɢᴇ Tɪᴍᴇ", "✏️ Eᴅɪᴛ Mᴇssᴀɢᴇ", "❌ Cᴀɴᴄᴇʟ"]
+        assert f"{_sc_ui('Channel')}:</b> <code>{channel.id}</code>" in text
+        assert _sc_ui("Schedule Type") + ":</b> ◆ Oɴᴇ-Tɪᴍᴇ" in text
+        assert _sc_ui("Start Date") + ":</b> 05-11-2026" in text and _sc_ui("Time") + ":</b> 10:30 PM IST" in text
+        assert _sc_ui("Next Execution") + ":</b> 05-11-2026 10:30 PM IST" in text
+        assert labels(markup) == ["✓ Cᴏɴғɪʀᴍ Sᴄʜᴇᴅᴜʟᴇ", "Cʜᴀɴɢᴇ Dᴀᴛᴇ", "Cʜᴀɴɢᴇ Tɪᴍᴇ", "Eᴅɪᴛ Mᴇssᴀɢᴇ", "× Cᴀɴᴄᴇʟ"]
         q = await press(OWNER, "ok")
         assert "Pᴏsᴛ Sᴄʜᴇᴅᴜʟᴇᴅ" in edited(q)[0]
         docs = await store.scheduled_db.find({"channel_id": channel.id}).to_list(None)
@@ -897,7 +899,7 @@ class TestAddNew:
         await press(OWNER, "nx")
         msg = text_msg(OWNER, "06-11-2026 9:15 am")
         await sch.handle_input(msg)
-        assert "⏰ <b>Time:</b> 09:15 AM IST" in msg.reply_text.await_args.args[0]
+        assert _sc_ui("Time") + ":</b> 09:15 AM IST" in msg.reply_text.await_args.args[0]
         assert sch.SESSIONS[OWNER]["scheduled_at"] == st.ist_timestamp(date(2026, 11, 6), 9, 15)
         await press(OWNER, "cd")                                  # 📅 Change Date: typed, time kept
         await sch.handle_input(text_msg(OWNER, "07-11-2026"))
@@ -931,7 +933,7 @@ class TestAddNew:
         q = await press(OWNER, "ok")
         q.answer.assert_any_await("That time is in the past.", show_alert=True)
         assert await store.scheduled_db.count_documents({"channel_id": channel.id}) == 0
-        assert sch.SESSIONS[OWNER]["step"] == "hour" and "Pick a new time" in edited(q)[0]
+        assert sch.SESSIONS[OWNER]["step"] == "hour" and _sc_ui("Pick a new time") in edited(q)[0]
 
     async def test_double_confirm_creates_one_schedule(self, channel, telegram):
         await compose_and_preview(channel.id, telegram)
@@ -956,19 +958,19 @@ class TestAddNew:
             q = await pick(OWNER, date(2026, 11, 5), 10, 0)
             q = await press(OWNER, "ok")
         q.answer.assert_any_await("An identical post is already scheduled for that time.", show_alert=True)
-        assert "already scheduled" in edited(q)[0]
+        assert _sc_ui("already scheduled") in edited(q)[0]
         assert await store.scheduled_db.count_documents({"channel_id": channel.id}) == 1
 
     async def test_plain_text_mode_in_the_composer(self, channel, telegram):
         await start_compose(channel.id)
         q = await press(OWNER, "pm")
         q.answer.assert_any_await("Plain text mode is ON — formatting will be removed.", show_alert=False)
-        assert "Plain Text Mode:</b> ON" in edited(q)[0]
+        assert _sc_ui("Plain Text Mode") + ":</b> Oɴ" in edited(q)[0]
         await sch.handle_input(await admin_message(RICH_TEXT, entities=rich_entities(), telegram=telegram))
         draft = sch.SESSIONS[OWNER]["draft"]
         assert draft["entities"] == [] and draft["text"] == RICH_TEXT and draft["plain_text"]
         controls = telegram.to(OWNER)[-1].message
-        assert "Plain text mode is active" in controls
+        assert _sc_ui("Plain text mode is active") in controls
         assert not telegram.to(OWNER)[-2].entities, "the preview is plain too"
 
     async def test_plain_text_and_restore_from_the_preview(self, channel, telegram):
@@ -1005,7 +1007,7 @@ class TestAddNew:
         assert "Pʀᴇᴠɪᴇᴡ" in edited(await press(OWNER, "bk"))[0]          # date -> preview
         q = await press(OWNER, "abort")
         text, _ = edited(q)
-        assert "Cancelled</b> — nothing was saved." in text and "No scheduled posts" in text
+        assert _sc_ui("Cancelled") + "</b> — " + _sc_ui("nothing was saved.") in text and _sc_ui("No scheduled posts") in text
         assert await store.scheduled_db.count_documents({"channel_id": channel.id}) == 0
         # every wizard keyboard carries ❌ Cancel
         session = sch.SESSIONS[OWNER]
@@ -1025,18 +1027,18 @@ class TestAddNew:
         for data in ("cal:202613", "cal:202610", "cal:203001", "cal:2026", "day:20261332",
                      "day:20270101x", "day:abc"):
             q = await press(OWNER, data)
-            q.answer.assert_any_await("Invalid option.", show_alert=True)
+            q.answer.assert_any_await(_sc_ui("Invalid option."), show_alert=True)
         assert sch.SESSIONS[OWNER]["step"] == "date" and sch.SESSIONS[OWNER]["cal"] is None
         _text, markup = edited(await press(OWNER, "cal:202612"))      # a real month still works
         assert "sch:day:20261225" in callbacks(markup)
         await press(OWNER, "day:20261225")
         for data in ("hr:24", "hr:-1", "hr:x"):
-            (await press(OWNER, data)).answer.assert_any_await("Invalid option.", show_alert=True)
+            (await press(OWNER, data)).answer.assert_any_await(_sc_ui("Invalid option."), show_alert=True)
         await press(OWNER, "hr:10")
-        (await press(OWNER, "mn:60")).answer.assert_any_await("Invalid option.", show_alert=True)
-        (await press(OWNER, "zz")).answer.assert_any_await("Unknown option.", show_alert=True)
+        (await press(OWNER, "mn:60")).answer.assert_any_await(_sc_ui("Invalid option."), show_alert=True)
+        (await press(OWNER, "zz")).answer.assert_any_await(_sc_ui("Unknown option."), show_alert=True)
         q = await press(OWNER, f"ls:{channel.id}:p:-3")                   # negative page: first page
-        assert "No scheduled posts found for this channel." in edited(q)[0]
+        assert _sc_ui("No scheduled posts found for this channel.") in edited(q)[0]
 
     async def test_album_is_refused_once(self, channel, telegram):
         await start_compose(channel.id)
@@ -1059,7 +1061,7 @@ class TestManage:
         await open_channel(OWNER, channel.id)
         q = await press(OWNER, f"it:{doc['schedule_id']}:p:0")
         text, markup = edited(q)
-        assert "📅 <b>Date:</b> 05-11-2026" in text and "⏰ <b>Time:</b> 10:30 PM IST" in text
+        assert _sc_ui("Date") + ":</b> 05-11-2026" in text and _sc_ui("Time") + ":</b> 10:30 PM IST" in text
         sid = doc["schedule_id"]
         assert callbacks(markup) == [f"sch:ed:{sid}", f"sch:rs:{sid}", f"sch:pv:{sid}",
                                      f"sch:ca:{sid}", f"sch:da:{sid}", f"sch:ls:{channel.id}:p:0"]
@@ -1073,7 +1075,7 @@ class TestManage:
         controls = telegram.to(OWNER)[-1]
         assert "Sᴀᴠᴇ Cʜᴀɴɢᴇs" in str(controls.reply_markup)
         q = await press(OWNER, "nx")
-        assert "Changes saved" in edited(q)[0]
+        assert _sc_ui("Changes saved") in edited(q)[0]
         updated = await store.get_schedule(doc["schedule_id"])
         assert updated["status"] == "scheduled" and updated["scheduled_at"] == doc["scheduled_at"]
         entities = content_mod.deserialize_entities(updated["content"]["entities"])
@@ -1090,7 +1092,7 @@ class TestManage:
         q = await pick(OWNER, date(2026, 11, 8), 7, 45)
         assert "Cᴏɴғɪʀᴍ Rᴇsᴄʜᴇᴅᴜʟᴇ" in edited(q)[0]
         q = await press(OWNER, "ok")
-        assert "Rescheduled</b> to 08-11-2026 · 07:45 AM IST" in edited(q)[0]
+        assert _sc_ui("Rescheduled") + "</b> " + _sc_ui("to") + " 08-11-2026 · 07:45 AM IST" in edited(q)[0]
         updated = await store.get_schedule(doc["schedule_id"])
         assert updated["scheduled_at"] == st.ist_timestamp(date(2026, 11, 8), 7, 45)
         assert updated["status"] == "scheduled" and "error" not in updated
@@ -1103,22 +1105,22 @@ class TestManage:
         assert callbacks(edited(q)[1]) == [f"sch:cy:{sid}", f"sch:it:{sid}:p:0"]
         assert (await store.get_schedule(sid))["status"] == "scheduled"
         q = await press(OWNER, f"cy:{sid}")
-        assert "Schedule cancelled" in edited(q)[0]
+        assert _sc_ui("Schedule cancelled") in edited(q)[0]
         assert (await store.get_schedule(sid))["status"] == "cancelled"
         clock.now = doc["scheduled_at"] + 10
         assert await sch.process_due() == 0 and telegram.to(channel.id) == []
         q = await press(OWNER, f"ls:{channel.id}:h:0")
-        assert "🚫 Cancelled" in edited(q)[0]
+        assert sch.STATUS_LABELS[store.STATUS_CANCELLED] in edited(q)[0]
 
     async def test_delete_needs_confirmation(self, channel):
         doc = await schedule_doc(channel.id)
         sid = doc["schedule_id"]
         await open_channel(OWNER, channel.id)
         q = await press(OWNER, f"da:{sid}")
-        assert "can't be undone" in edited(q)[0]
+        assert _sc_ui("can't be undone") in edited(q)[0]
         assert await store.get_schedule(sid) is not None
         q = await press(OWNER, f"dy:{sid}")
-        assert f"Post <code>#{sid}</code> deleted" in edited(q)[0]
+        assert f'{_sc_ui("Post")} <code>#{sid}</code> {_sc_ui("deleted")}' in edited(q)[0]
         assert await store.get_schedule(sid) is None
 
     async def test_nothing_changes_while_a_post_is_being_sent(self, channel):
@@ -1331,7 +1333,7 @@ class TestWorker:
         sent = await store.get_schedule(doc["schedule_id"])
         assert sent["status"] == "sent" and sent["late_by"] == 3600
         assert len(telegram.to(channel.id)) == 1
-        assert "60 min late" in telegram.to(OWNER)[-1].message
+        assert _sc_ui("60 min late") in telegram.to(OWNER)[-1].message
 
     async def test_small_delays_are_not_missed(self, channel, telegram, clock, monkeypatch):
         monkeypatch.setattr(sch.config, "SCHEDULE_MISSED_POLICY", "skip", raising=False)
@@ -1662,13 +1664,13 @@ class TestProtection:
         await compose_and_preview(channel.id, telegram, text=text, entities=[])
         preview, controls = telegram.to(OWNER)[0], telegram.to(OWNER)[1]
         assert preview.message == text
-        assert "🛡 Protection: ON — the post contains “Radhe Radhe”" in controls.message   # HTML parsed
+        assert _sc_ui("Protection") + ": ON — the post contains “Radhe Radhe”" in controls.message   # HTML parsed
 
     async def test_protection_off_adds_nothing(self, channel, telegram, clock):
         text = "Hello Dear ❤️"
         await compose_and_preview(channel.id, telegram, text=text, entities=[])
         assert telegram.to(OWNER)[0].message == text
-        assert "🛡 Protection: OFF — the post has no “Radhe Radhe”" in telegram.to(OWNER)[1].message
+        assert _sc_ui("Protection") + ": OFF — the post has no “Radhe Radhe”" in telegram.to(OWNER)[1].message
         await press(OWNER, "nx")
         await pick(OWNER, date(2026, 11, 5), 9, 0)
         await press(OWNER, "ok")
@@ -1686,7 +1688,7 @@ class TestProtection:
         await press(OWNER, "day:20261104")
         await press(OWNER, "hr:12")
         text_confirm, _ = edited(await press(OWNER, "mn:30"))
-        assert "🛡 <b>Protection:</b> ON" in text_confirm
+        assert _sc_ui("Protection") + ":</b> ON" in text_confirm
         await press(OWNER, "ok")
         clock.now = ist(4, 12, 30)
         await sch.process_due()
@@ -1717,14 +1719,14 @@ class TestProtection:
                                                    telegram=telegram))
         preview, controls = telegram.to(OWNER)[0], telegram.to(OWNER)[1].message
         assert preview.message == "Radhe Radhe 🙏 Good Morning" and not preview.entities
-        assert "Plain text mode is active" in controls and "Protection: ON" in controls
+        assert _sc_ui("Plain text mode is active") in controls and _sc_ui("Protection") + ": ON" in controls
 
     async def test_item_view_shows_protection(self, channel):
         on = await schedule_doc(channel.id, text="Radhe Radhe 🙏 Good Morning")
         off = await daily_doc(channel.id, 8, 0, text="Good Morning everyone")
         await open_channel(OWNER, channel.id)
-        assert "🛡 <b>Protection:</b> ON" in edited(await press(OWNER, f"it:{on['schedule_id']}:p:0"))[0]
-        assert "🛡 <b>Protection:</b> OFF" in edited(await press(OWNER, f"it:{off['schedule_id']}:p:0"))[0]
+        assert _sc_ui("Protection") + ":</b> ON" in edited(await press(OWNER, f"it:{on['schedule_id']}:p:0"))[0]
+        assert _sc_ui("Protection") + ":</b> OFF" in edited(await press(OWNER, f"it:{off['schedule_id']}:p:0"))[0]
 
     async def test_edit_message_recomputes_protection_and_adds_nothing(self, channel, telegram, clock):
         doc = await schedule_doc(channel.id, text="Hello Dear ❤️", when=NOW + 600)
@@ -1732,9 +1734,9 @@ class TestProtection:
         await press(OWNER, f"ed:{doc['schedule_id']}")
         new_text = "Updated: राधे राधे 🙏"
         await sch.handle_input(await admin_message(new_text, telegram=telegram))
-        assert "Protection: ON" in telegram.to(OWNER)[-1].message
+        assert _sc_ui("Protection") + ": ON" in telegram.to(OWNER)[-1].message
         text, _ = edited(await press(OWNER, "nx"))
-        assert "Changes saved" in text and "Protection:</b> ON" in text
+        assert _sc_ui("Changes saved") in text and _sc_ui("Protection") + ":</b> ON" in text
         assert (await store.get_schedule(doc["schedule_id"]))["content"]["text"] == new_text
         clock.now = NOW + 600
         await sch.process_due()
@@ -1778,27 +1780,27 @@ class TestDailyCreation:
         assert "sch:ty:daily" in callbacks(markup)
         q = await press(OWNER, "ty:daily")
         text, markup = edited(q)
-        assert "SETDELAY CONFIGURATION" in text and "Please enter the Channel ID" in text
+        assert sch.CHANNEL_INPUT_PROMPT in text and _sc_ui("Please enter the Channel ID you want to manage.") in text
         assert callbacks(markup) == ["sch:hm", "sch:abort"]
         reply = text_msg(OWNER, str(channel.id))
         await sch.handle_input(reply)
-        assert "Cᴏᴍᴘᴏsᴇ Pᴏsᴛ</b> — 🔁 Daily" in reply.reply_text.await_args.args[0]
+        assert "Cᴏᴍᴘᴏsᴇ Pᴏsᴛ</b> — ◆ Dᴀɪʟʏ" in reply.reply_text.await_args.args[0]
         session = sch.SESSIONS[OWNER]
         assert (session["step"], session["kind"], session["mode"]) == ("compose", "daily", "new")
         await sch.handle_input(await admin_message(RICH_TEXT, entities=rich_entities(), telegram=telegram))
         text, markup = edited(await press(OWNER, "nx"))
         assert "Sᴛᴀʀᴛ Dᴀᴛᴇ" in text and "sch:day:20261104" in callbacks(markup)
         text, markup = edited(await press(OWNER, "day:20261104"))
-        assert "Dᴀɪʟʏ Tɪᴍᴇ" in text and "every day" in text and "Start Date:</b> 04-11-2026" in text
+        assert "Dᴀɪʟʏ Tɪᴍᴇ" in text and _sc_ui("every day") in text and _sc_ui("Start Date") + ":</b> 04-11-2026" in text
         assert all(f"sch:hr:{h:02d}" in callbacks(markup) for h in range(24)), "no 'past' hours for a daily time"
         await press(OWNER, "hr:22")
         text, markup = edited(await press(OWNER, "mn:30"))
-        assert "Cᴏɴғɪʀᴍ Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ" in text and "🗂 <b>Schedule Type:</b> 🔁 Daily" in text
-        assert "📅 <b>Start Date:</b> 04-11-2026" in text and "⏰ <b>Time:</b> 10:30 PM IST · every day" in text
-        assert "⏭ <b>Next Execution:</b> 04-11-2026 10:30 PM IST" in text and "ℹ️" not in text
-        assert labels(markup) == ["✅ Cᴏɴғɪʀᴍ Sᴄʜᴇᴅᴜʟᴇ", "📅 Cʜᴀɴɢᴇ Dᴀᴛᴇ", "🕒 Cʜᴀɴɢᴇ Tɪᴍᴇ", "✏️ Eᴅɪᴛ Mᴇssᴀɢᴇ", "❌ Cᴀɴᴄᴇʟ"]
+        assert "Cᴏɴғɪʀᴍ Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ" in text and _sc_ui("Schedule Type") + ":</b> ◆ Dᴀɪʟʏ" in text
+        assert _sc_ui("Start Date") + ":</b> 04-11-2026" in text and _sc_ui("Time") + ":</b> 10:30 PM IST · " + _sc_ui("every day") in text
+        assert _sc_ui("Next Execution") + ":</b> 04-11-2026 10:30 PM IST" in text and "ℹ" not in text
+        assert labels(markup) == ["✓ Cᴏɴғɪʀᴍ Sᴄʜᴇᴅᴜʟᴇ", "Cʜᴀɴɢᴇ Dᴀᴛᴇ", "Cʜᴀɴɢᴇ Tɪᴍᴇ", "Eᴅɪᴛ Mᴇssᴀɢᴇ", "× Cᴀɴᴄᴇʟ"]
         text, _ = edited(await press(OWNER, "ok"))
-        assert "Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ Cʀᴇᴀᴛᴇᴅ" in text and "Every day at 10:30 PM IST" in text
+        assert "Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ Cʀᴇᴀᴛᴇᴅ" in text and _sc_ui("Every day at") + " 10:30 PM IST" in text
         doc = await store.scheduled_db.find_one({"channel_id": channel.id})
         assert doc["schedule_type"] == "daily" and doc["daily_time"] == {"hour": 22, "minute": 30}
         assert doc["start_date"] == "2026-11-04"
@@ -1813,7 +1815,7 @@ class TestDailyCreation:
         await press(OWNER, "ty:once")
         reply = text_msg(OWNER, str(channel.id))
         await sch.handle_input(reply)
-        assert "Cᴏᴍᴘᴏsᴇ Pᴏsᴛ</b> — 📌 One-Time" in reply.reply_text.await_args.args[0]
+        assert "Cᴏᴍᴘᴏsᴇ Pᴏsᴛ</b> — ◆ Oɴᴇ-Tɪᴍᴇ" in reply.reply_text.await_args.args[0]
         await sch.handle_input(await admin_message("Launch!", telegram=telegram))
         assert "Sᴇʟᴇᴄᴛ Dᴀᴛᴇ" in edited(await press(OWNER, "nx"))[0]
         await pick(OWNER, date(2026, 11, 5), 9, 0)
@@ -1825,23 +1827,23 @@ class TestDailyCreation:
         await open_home()
         reply = text_msg(OWNER, str(channel.id))
         await sch.handle_input(reply)
-        assert "No scheduled posts found for this channel." in reply.reply_text.await_args.args[0]
+        assert _sc_ui("No scheduled posts found for this channel.") in reply.reply_text.await_args.args[0]
 
     async def test_manage_button(self, channel):
         await open_home()
         text, markup = edited(await press(OWNER, "mg"))
-        assert "SETDELAY CONFIGURATION" in text
+        assert sch.CHANNEL_INPUT_PROMPT in text
         assert callbacks(markup) == ["sch:hm", "sch:abort"]
         reply = text_msg(OWNER, str(channel.id))
         await sch.handle_input(reply)
-        assert "No scheduled posts found for this channel." in reply.reply_text.await_args.args[0]
+        assert _sc_ui("No scheduled posts found for this channel.") in reply.reply_text.await_args.args[0]
 
     async def test_invalid_channel_retry_keeps_the_schedule_type(self, channel):
         await open_home()
         await press(OWNER, "ty:daily")
         await sch.handle_input(text_msg(OWNER, "nope"))
         text, _ = edited(await press(OWNER, "retry"))
-        assert "SETDELAY CONFIGURATION" in text and sch.SESSIONS[OWNER]["kind"] == "daily"
+        assert sch.CHANNEL_INPUT_PROMPT in text and sch.SESSIONS[OWNER]["kind"] == "daily"
 
     async def test_typed_time_and_the_one_minute_lead(self, channel, telegram, clock):
         await compose_and_preview(channel.id, telegram, kind="daily")
@@ -1850,21 +1852,23 @@ class TestDailyCreation:
         msg = text_msg(OWNER, "7:05 am")
         await sch.handle_input(msg)
         text = msg.reply_text.await_args.args[0]
-        assert "Next Execution:</b> 05-11-2026 07:05 AM IST" in text and "Start Date:</b> 04-11-2026" in text
-        assert ("Today's 07:05 AM IST has already passed, so the first post will go out "
-                "<b>tomorrow, 05-11-2026 07:05 AM IST</b>. The start date stays 04-11-2026.") in text
+        assert _sc_ui("Next Execution") + ":</b> 05-11-2026 07:05 AM IST" in text and _sc_ui("Start Date") + ":</b> 04-11-2026" in text
+        assert (_sc_ui("Today's") + " 07:05 AM IST " + _sc_ui("has already passed") + ", "
+                + _sc_ui("so the first post will go out") + " <b>" + _sc_ui("tomorrow")
+                + ", 05-11-2026 07:05 AM IST</b>. " + _sc_ui("The start date stays")
+                + " 04-11-2026.") in text
         for now, typed, first, note in (
-                (NOW, "12:00 PM", "05-11-2026 12:00 PM IST", "has already passed"),          # it is 12:00 now
+                (NOW, "12:00 PM", "05-11-2026 12:00 PM IST", _sc_ui("has already passed")),   # it is 12:00 now
                 (NOW, "12:01 PM", "04-11-2026 12:01 PM IST", None),                          # a minute away
-                (NOW + 30, "12:01 PM", "05-11-2026 12:01 PM IST", "is less than a minute away")):
+                (NOW + 30, "12:01 PM", "05-11-2026 12:01 PM IST", _sc_ui("is less than a minute away"))):
             clock.now = now
             await press(OWNER, "ct")
             assert sch.SESSIONS[OWNER]["step"] == "hour"
             msg = text_msg(OWNER, typed)
             await sch.handle_input(msg)
             text = msg.reply_text.await_args.args[0]
-            assert f"Next Execution:</b> {first}" in text and "Start Date:</b> 04-11-2026" in text
-            assert (note in text) if note else ("ℹ️" not in text)
+            assert f'{_sc_ui("Next Execution")}:</b> {first}' in text and _sc_ui("Start Date") + ":</b> 04-11-2026" in text
+            assert (note in text) if note else ("ℹ" not in text)
 
     async def test_waiting_on_the_confirmation_moves_the_first_post(self, channel, telegram, clock):
         await compose_and_preview(channel.id, telegram, kind="daily")
@@ -1877,7 +1881,7 @@ class TestDailyCreation:
         q.answer.assert_any_await("The first post time changed — please check it and confirm again.",
                                   show_alert=True)
         text, _ = edited(q)
-        assert "moved to 05-11-2026 12:30 PM IST" in text and "has already passed" in text
+        assert _sc_ui("moved to") + " 05-11-2026 12:30 PM IST" in text and _sc_ui("has already passed") in text
         assert await store.scheduled_db.count_documents({"channel_id": channel.id}) == 0, "not silently"
         await press(OWNER, "ok")                           # confirmed again, knowingly
         doc = await store.scheduled_db.find_one({"channel_id": channel.id})
@@ -1919,7 +1923,7 @@ class TestDailyCreation:
         await press(OWNER, "cm")                                         # ✏️ Edit Message -> composer
         assert "Nᴇᴡ Sᴄʜᴇᴅᴜʟᴇ" in edited(await press(OWNER, "bk"))[0]     # composer -> schedule type
         q = await press(OWNER, "bk")                                     # schedule type -> the list
-        assert "No scheduled posts found for this channel." in edited(q)[0]
+        assert _sc_ui("No scheduled posts found for this channel.") in edited(q)[0]
         q = await press(OWNER, "abort")
         assert await store.scheduled_db.count_documents({"channel_id": channel.id}) == 0
 
@@ -2029,9 +2033,9 @@ class TestDailyDelivery:
         assert failed["error"]["occurrence"] == ist(4, 12, 30) and failed["failure_count"] == 1
         assert "last_run_key" not in failed
         notice = telegram.to(OWNER)[-1].message
-        assert "Dᴀɪʟʏ Pᴏsᴛ Fᴀɪʟᴇᴅ" in notice and "next post: 05-11-2026 · 12:30 PM IST" in notice
+        assert "Dᴀɪʟʏ Pᴏsᴛ Fᴀɪʟᴇᴅ" in notice and _sc_ui("next post") + ": 05-11-2026 · 12:30 PM IST" in notice
         text, _ = sch.render_item(failed)
-        assert "Last error (04-11-2026 · 12:30 PM IST)" in text and "CHAT_WRITE_FORBIDDEN" in text
+        assert _sc_ui("Last error") + " (04-11-2026 · 12:30 PM IST)" in text and "CHAT_WRITE_FORBIDDEN" in text
         clock.now = ist(5, 12, 30)
         await sch.process_due()
         ok = await store.get_schedule(doc["schedule_id"])
@@ -2068,7 +2072,7 @@ class TestDailyDelivery:
         assert after["error"]["code"] == "INTERRUPTED" and after["error"]["uncertain"] is True
         assert "claim_token" not in after
         assert await sch.process_due() == 0 and telegram.to(channel.id) == []
-        assert "Check the channel" in telegram.to(OWNER)[-1].message
+        assert _sc_ui("Check the channel") in telegram.to(OWNER)[-1].message
         clock.now = ist(5, 12, 30)
         assert await sch.process_due() == 1
 
@@ -2129,13 +2133,15 @@ class TestDailyManagement:
         paused = await daily_doc(channel.id, 21, 0, text="Good night", status=store.STATUS_PAUSED)
         text, _ = await open_channel(OWNER, channel.id)
         assert (f"Good morning · <code>#{active['schedule_id']}</code>\n"
-                "   📅 Next: 05-11-2026\n   ⏰ 08:00 AM IST · every day\n   Type: 🔁 Daily\n"
-                "   Status: 🟢 Active") in text
+                f"   {_sc_ui('Next')}: 05-11-2026\n   {_sc_ui('Time')}: 08:00 AM IST · {_sc_ui('every day')}\n"
+                f"   {_sc_ui('Type')}: ◆ Dᴀɪʟʏ\n"
+                f"   {_sc_ui('Status')}: " + sch.SYM_ON + " " + _sc_ui("Active")) in text
         assert (f"Good night · <code>#{paused['schedule_id']}</code>\n"
-                "   📅 Next: — (paused)\n   ⏰ 09:00 PM IST · every day\n   Type: 🔁 Daily\n"
-                "   Status: ⏸ Paused") in text
+                f"   {_sc_ui('Next')}: — ({_sc_ui('paused')})\n   {_sc_ui('Time')}: 09:00 PM IST · {_sc_ui('every day')}\n"
+                f"   {_sc_ui('Type')}: ◆ Dᴀɪʟʏ\n"
+                f"   {_sc_ui('Status')}: " + sch.STATUS_LABELS[store.STATUS_PAUSED]) in text
         assert (f"Launch · <code>#{once['schedule_id']}</code>\n"
-                "   📅 05-11-2026\n   ⏰ 10:30 PM IST\n   Type: 📌 One-Time\n   Status: 🟢 Scheduled") in text
+                "   Dᴀᴛᴇ: 05-11-2026\n   Tɪᴍᴇ: 10:30 PM IST\n   Tʏᴘᴇ: ◆ Oɴᴇ-Tɪᴍᴇ\n   Sᴛᴀᴛᴜs: ▪ Sᴄʜᴇᴅᴜʟᴇᴅ") in text
 
     async def test_daily_item_view(self, channel):
         doc = await daily_doc(channel.id, 8, 0, run_count=3, last_run_at=ist(4, 8, 0),
@@ -2143,33 +2149,33 @@ class TestDailyManagement:
         sid = doc["schedule_id"]
         await open_channel(OWNER, channel.id)
         text, markup = edited(await press(OWNER, f"it:{sid}:p:0"))
-        assert "🔁 <b>Repeats:</b> Every day at 08:00 AM IST" in text
-        assert "⏭ <b>Next post:</b> 05-11-2026 · 08:00 AM IST" in text and "Status:</b> 🟢 Active" in text
-        assert "✅ <b>Last post:</b> 04-11-2026 · 08:00 AM IST · message <code>77</code>" in text
-        assert "🔢 <b>Posts published:</b> 3" in text
+        assert _sc_ui("Repeats") + ":</b> " + _sc_ui("Every day at") + " 08:00 AM IST" in text
+        assert _sc_ui("Next post") + ":</b> 05-11-2026 · 08:00 AM IST" in text and _sc_ui("Status") + ":</b> " + sch.SYM_ON + " " + sch._sc("Active") in text
+        assert _sc_ui("Last post") + ":</b> 04-11-2026 · 08:00 AM IST · " + _sc_ui("message") + " <code>77</code>" in text
+        assert _sc_ui("Posts published") + ":</b> 3" in text
         assert callbacks(markup) == [f"sch:ed:{sid}", f"sch:rs:{sid}", f"sch:ps:{sid}", f"sch:pv:{sid}",
                                      f"sch:da:{sid}", f"sch:ls:{channel.id}:p:0"]
-        assert {"🕒 Cʜᴀɴɢᴇ Tɪᴍᴇ", "⏸ Pᴀᴜsᴇ", "🗑 Dᴇʟᴇᴛᴇ"} <= set(labels(markup))
+        assert {"Cʜᴀɴɢᴇ Tɪᴍᴇ", "Pᴀᴜsᴇ", "− Dᴇʟᴇᴛᴇ"} <= set(labels(markup))
 
     async def test_one_time_item_view_names_its_type(self, channel):
         doc = await schedule_doc(channel.id)
         await open_channel(OWNER, channel.id)
         text, _ = edited(await press(OWNER, f"it:{doc['schedule_id']}:p:0"))
-        assert "🗂 <b>Schedule:</b> 📌 One-Time" in text
+        assert _sc_ui("Schedule") + ":</b> ◆ Oɴᴇ-Tɪᴍᴇ" in text
 
     async def test_pause_and_resume(self, channel, telegram, clock):
         doc = await daily_doc(channel.id, 12, 30)
         sid = doc["schedule_id"]
         await open_channel(OWNER, channel.id)
         text, markup = edited(await press(OWNER, f"ps:{sid}"))
-        assert "Paused</b> — nothing is posted until you resume it." in text and "Status:</b> ⏸ Paused" in text
+        assert _sc_ui("Paused") + "</b> — " + _sc_ui("nothing is posted until you resume it.") in text and _sc_ui("Status") + ":</b> " + sch.STATUS_LABELS[store.STATUS_PAUSED] in text
         assert f"sch:rm:{sid}" in callbacks(markup) and f"sch:ps:{sid}" not in callbacks(markup)
         assert (await store.get_schedule(sid))["status"] == "paused"
         clock.now = ist(4, 12, 30)
         assert await sch.process_due() == 0
         clock.now = ist(5, 9, 0)
         text, _ = edited(await press(OWNER, f"rm:{sid}"))
-        assert "Resumed</b> — next post 05-11-2026 · 12:30 PM IST." in text
+        assert _sc_ui("Resumed") + "</b> — " + _sc_ui("next post") + " 05-11-2026 · 12:30 PM IST." in text
         resumed = await store.get_schedule(sid)
         assert resumed["status"] == "scheduled" and resumed["scheduled_at"] == ist(5, 12, 30)
         assert "paused_at" not in resumed
@@ -2188,15 +2194,15 @@ class TestDailyManagement:
         sid = doc["schedule_id"]
         await open_channel(OWNER, channel.id)
         text, markup = edited(await press(OWNER, f"rs:{sid}"))
-        assert "Cʜᴀɴɢᴇ Tɪᴍᴇ</b> <code>#" in text and "Currently: every day at 08:00 AM IST" in text
+        assert "Cʜᴀɴɢᴇ Tɪᴍᴇ</b> <code>#" in text and _sc_ui("Currently") + ": " + _sc_ui("every day at") + " 08:00 AM IST" in text
         assert all(f"sch:hr:{h:02d}" in callbacks(markup) for h in range(24))
         await press(OWNER, "hr:18")
         text, _ = edited(await press(OWNER, "mn:45"))
-        assert "Cᴏɴғɪʀᴍ Nᴇᴡ Tɪᴍᴇ" in text and "Old time:</b> every day at 08:00 AM IST" in text
-        assert "New time:</b> every day at 06:45 PM IST" in text
-        assert "Next post:</b> 04-11-2026 · 06:45 PM IST" in text
+        assert "Cᴏɴғɪʀᴍ Nᴇᴡ Tɪᴍᴇ" in text and _sc_ui("Old time") + ":</b> " + _sc_ui("every day at") + " 08:00 AM IST" in text
+        assert _sc_ui("New time") + ":</b> " + _sc_ui("every day at") + " 06:45 PM IST" in text
+        assert _sc_ui("Next post") + ":</b> 04-11-2026 · 06:45 PM IST" in text
         text, _ = edited(await press(OWNER, "ok"))
-        assert "Time changed</b> — every day at 06:45 PM IST; next post 04-11-2026 · 06:45 PM IST." in text
+        assert _sc_ui("Time changed") + "</b> — " + _sc_ui("every day at") + " 06:45 PM IST; " + _sc_ui("next post") + " 04-11-2026 · 06:45 PM IST." in text
         changed = await store.get_schedule(sid)
         assert changed["daily_time"] == {"hour": 18, "minute": 45} and changed["scheduled_at"] == ist(4, 18, 45)
         assert changed["status"] == "scheduled"
@@ -2206,9 +2212,9 @@ class TestDailyManagement:
         await open_channel(OWNER, channel.id)
         await press(OWNER, f"rs:{doc['schedule_id']}")
         await press(OWNER, "hr:07")
-        assert "Paused</b> — it restarts at the new time when you resume it." in \
+        assert _sc_ui("Paused") + "</b> — " + _sc_ui("it restarts at the new time when you resume it.") in \
             edited(await press(OWNER, "mn:15"))[0]
-        assert "restarts at that time when you resume it" in edited(await press(OWNER, "ok"))[0]
+        assert _sc_ui("restarts at that time when you resume it") in edited(await press(OWNER, "ok"))[0]
         changed = await store.get_schedule(doc["schedule_id"])
         assert changed["status"] == "paused" and changed["daily_time"] == {"hour": 7, "minute": 15}
         assert changed["scheduled_at"] == doc["scheduled_at"]
@@ -2227,9 +2233,9 @@ class TestDailyManagement:
         sid = doc["schedule_id"]
         await open_channel(OWNER, channel.id)
         text, _ = edited(await press(OWNER, f"da:{sid}"))
-        assert "Dᴇʟᴇᴛᴇ Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ" in text and "Every day at 08:00 AM IST" in text
+        assert "Dᴇʟᴇᴛᴇ Dᴀɪʟʏ Sᴄʜᴇᴅᴜʟᴇ" in text and _sc_ui("Every day at") + " 08:00 AM IST" in text
         assert await store.get_schedule(sid) is not None
-        assert f"Post <code>#{sid}</code> deleted" in edited(await press(OWNER, f"dy:{sid}"))[0]
+        assert f'{_sc_ui("Post")} <code>#{sid}</code> {_sc_ui("deleted")}' in edited(await press(OWNER, f"dy:{sid}"))[0]
         assert await store.get_schedule(sid) is None
 
     async def test_cancel_is_only_for_one_time_posts(self, channel):
@@ -2247,7 +2253,7 @@ class TestDailyManagement:
         await open_channel(OWNER, channel.id)
         await press(OWNER, f"ed:{doc['schedule_id']}")
         await sch.handle_input(await admin_message(RICH_TEXT, entities=rich_entities(), telegram=telegram))
-        assert "Changes saved" in edited(await press(OWNER, "nx"))[0]
+        assert _sc_ui("Changes saved") in edited(await press(OWNER, "nx"))[0]
         updated = await store.get_schedule(doc["schedule_id"])
         assert updated["content"]["text"] == RICH_TEXT and updated["daily_time"] == {"hour": 8, "minute": 0}
         assert updated["status"] == "scheduled" and updated["scheduled_at"] == doc["scheduled_at"]
@@ -2268,7 +2274,7 @@ class TestDailyManagement:
         await daily_doc(channel.id, 8, 0, text="Daily one")
         await open_channel(OWNER, channel.id)
         text, _ = edited(await press(OWNER, f"ls:{channel.id}:h:0"))
-        assert "Done" in text and "Status: ✅ Completed" in text and "Daily one" not in text
+        assert "Done" in text and _sc_ui("Status") + ": " + sch.STATUS_LABELS[store.STATUS_SENT] in text and "Daily one" not in text
 
 
 class TestWorkerScheduling:
@@ -2413,8 +2419,8 @@ class TestDateTimeSelection:
 
     async def test_one_time_example(self, channel, telegram, clock):
         text, _ = await to_confirm(channel.id, telegram, kind="once", day="20261106", hour=10, minute=30)
-        for line in ("🗂 <b>Schedule Type:</b> 📌 One-Time", "📅 <b>Start Date:</b> 06-11-2026",
-                     "⏰ <b>Time:</b> 10:30 AM IST", "⏭ <b>Next Execution:</b> 06-11-2026 10:30 AM IST"):
+        for line in (_sc_ui("Schedule Type") + ":</b> ◆ Oɴᴇ-Tɪᴍᴇ", _sc_ui("Start Date") + ":</b> 06-11-2026",
+                     _sc_ui("Time") + ":</b> 10:30 AM IST", _sc_ui("Next Execution") + ":</b> 06-11-2026 10:30 AM IST"):
             assert line in text
         await press(OWNER, "ok")
         doc = await store.scheduled_db.find_one({"channel_id": channel.id})
@@ -2428,7 +2434,7 @@ class TestDateTimeSelection:
 
     async def test_daily_created_before_todays_time(self, channel, telegram, clock):
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261104", hour=18, minute=0)
-        assert "⏭ <b>Next Execution:</b> 04-11-2026 06:00 PM IST" in text and "ℹ️" not in text
+        assert _sc_ui("Next Execution") + ":</b> 04-11-2026 06:00 PM IST" in text and "ℹ" not in text
         await press(OWNER, "ok")
         clock.now = ist(4, 18, 0)
         assert await sch.process_due() == 1
@@ -2436,9 +2442,10 @@ class TestDateTimeSelection:
     async def test_daily_created_after_todays_time_starts_tomorrow_with_an_explanation(self, channel, telegram,
                                                                                          clock):
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261104", hour=10, minute=30)
-        assert "📅 <b>Start Date:</b> 04-11-2026" in text, "the start date is not changed"
-        assert "⏭ <b>Next Execution:</b> 05-11-2026 10:30 AM IST" in text
-        assert "Today's 10:30 AM IST has already passed, so the first post will go out <b>tomorrow" in text
+        assert _sc_ui("Start Date") + ":</b> 04-11-2026" in text, "the start date is not changed"
+        assert _sc_ui("Next Execution") + ":</b> 05-11-2026 10:30 AM IST" in text
+        assert (_sc_ui("Today's") + " 10:30 AM IST " + _sc_ui("has already passed") + ", "
+                + _sc_ui("so the first post will go out") + " <b>" + _sc_ui("tomorrow")) in text
         await press(OWNER, "ok")
         doc = await store.scheduled_db.find_one({"channel_id": channel.id})
         assert doc["start_date"] == "2026-11-04" and doc["scheduled_at"] == ist(5, 10, 30)
@@ -2449,8 +2456,8 @@ class TestDateTimeSelection:
 
     async def test_future_start_date_is_respected(self, channel, telegram, clock):
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261106", hour=10, minute=30)
-        assert "📅 <b>Start Date:</b> 06-11-2026" in text and "Next Execution:</b> 06-11-2026 10:30 AM IST" in text
-        assert "ℹ️" not in text
+        assert _sc_ui("Start Date") + ":</b> 06-11-2026" in text and _sc_ui("Next Execution") + ":</b> 06-11-2026 10:30 AM IST" in text
+        assert "ℹ" not in text
         await press(OWNER, "ok")
         doc = await store.scheduled_db.find_one({"channel_id": channel.id})
         assert doc["scheduled_at"] == ist(6, 10, 30) and doc["start_date"] == "2026-11-06"
@@ -2464,13 +2471,13 @@ class TestDateTimeSelection:
     async def test_around_midnight(self, channel, telegram, clock):
         clock.now = ist(4, 23, 58)
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261104", hour=23, minute=59)
-        assert "Next Execution:</b> 04-11-2026 11:59 PM IST" in text and "ℹ️" not in text
+        assert _sc_ui("Next Execution") + ":</b> 04-11-2026 11:59 PM IST" in text and "ℹ" not in text
         clock.now = ist(4, 23, 59) + 30
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261104", hour=23, minute=59)
-        assert "Next Execution:</b> 05-11-2026 11:59 PM IST" in text and "has already passed" in text
+        assert _sc_ui("Next Execution") + ":</b> 05-11-2026 11:59 PM IST" in text and _sc_ui("has already passed") in text
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261105", hour=0, minute=0)
-        assert "📅 <b>Start Date:</b> 05-11-2026" in text                      # 30 s away: too close
-        assert "Next Execution:</b> 06-11-2026 12:00 AM IST" in text and "no longer possible" in text
+        assert _sc_ui("Start Date") + ":</b> 05-11-2026" in text                      # 30 s away: too close
+        assert _sc_ui("Next Execution") + ":</b> 06-11-2026 12:00 AM IST" in text and _sc_ui("no longer possible") in text
         text, _ = await to_confirm(channel.id, telegram, kind="once", day="20261105", hour=0, minute=0)
         assert "Pick a time at least 1 minute from now." in text                # one-time: refused
         assert sch.SESSIONS[OWNER]["step"] == "minute"
@@ -2483,18 +2490,18 @@ class TestDateTimeSelection:
     async def test_change_date_keeps_the_time(self, channel, telegram):
         await to_confirm(channel.id, telegram, kind="once", day="20261105", hour=10, minute=30)
         text, _ = edited(await press(OWNER, "cd"))
-        assert "Sᴇʟᴇᴄᴛ Dᴀᴛᴇ" in text and "Currently: 05-11-2026 10:30 AM IST — the time stays the same." in text
+        assert "Sᴇʟᴇᴄᴛ Dᴀᴛᴇ" in text and _sc_ui("Currently") + ": 05-11-2026 10:30 AM IST — " + _sc_ui("the time stays the same.") in text
         text, _ = edited(await press(OWNER, "day:20261107"))
-        assert "Start Date:</b> 07-11-2026" in text and "Time:</b> 10:30 AM IST" in text
+        assert _sc_ui("Start Date") + ":</b> 07-11-2026" in text and _sc_ui("Time") + ":</b> 10:30 AM IST" in text
         assert sch.SESSIONS[OWNER]["scheduled_at"] == ist(7, 10, 30) and sch.SESSIONS[OWNER]["step"] == "confirm"
 
     async def test_change_time_keeps_the_date(self, channel, telegram):
         await to_confirm(channel.id, telegram, kind="once", day="20261105", hour=10, minute=30)
         text, _ = edited(await press(OWNER, "ct"))
-        assert "Sᴇʟᴇᴄᴛ Tɪᴍᴇ" in text and "Date:</b> 05-11-2026" in text
+        assert "Sᴇʟᴇᴄᴛ Tɪᴍᴇ" in text and _sc_ui("Date") + ":</b> 05-11-2026" in text
         await press(OWNER, "hr:18")
         text, _ = edited(await press(OWNER, "mn:15"))
-        assert "Start Date:</b> 05-11-2026" in text and "Time:</b> 06:15 PM IST" in text
+        assert _sc_ui("Start Date") + ":</b> 05-11-2026" in text and _sc_ui("Time") + ":</b> 06:15 PM IST" in text
 
     async def test_change_date_to_a_day_whose_time_has_passed_asks_for_a_time(self, channel, telegram):
         await to_confirm(channel.id, telegram, kind="once", day="20261105", hour=10, minute=0)
@@ -2504,16 +2511,16 @@ class TestDateTimeSelection:
         assert "sch:hr:10" not in callbacks(markup) and "sch:hr:13" in callbacks(markup)
         await press(OWNER, "hr:13")
         text, _ = edited(await press(OWNER, "mn:00"))
-        assert "Start Date:</b> 04-11-2026" in text and "Next Execution:</b> 04-11-2026 01:00 PM IST" in text
+        assert _sc_ui("Start Date") + ":</b> 04-11-2026" in text and _sc_ui("Next Execution") + ":</b> 04-11-2026 01:00 PM IST" in text
 
     async def test_daily_change_date_recomputes_the_next_execution(self, channel, telegram):
         text, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261104", hour=10, minute=30)
-        assert "has already passed" in text
+        assert _sc_ui("has already passed") in text
         text, _ = edited(await press(OWNER, "cd"))
-        assert "Currently: starts 04-11-2026, every day at 10:30 AM IST — the time stays the same." in text
+        assert _sc_ui("Currently") + ": " + _sc_ui("starts") + " 04-11-2026, " + _sc_ui("every day at") + " 10:30 AM IST — " + _sc_ui("the time stays the same.") in text
         text, _ = edited(await press(OWNER, "day:20261106"))
-        assert "Start Date:</b> 06-11-2026" in text and "Next Execution:</b> 06-11-2026 10:30 AM IST" in text
-        assert "ℹ️" not in text
+        assert _sc_ui("Start Date") + ":</b> 06-11-2026" in text and _sc_ui("Next Execution") + ":</b> 06-11-2026 10:30 AM IST" in text
+        assert "ℹ" not in text
 
     async def test_back_from_a_change_returns_to_the_unchanged_confirmation(self, channel, telegram):
         before, _ = await to_confirm(channel.id, telegram, kind="daily", day="20261105", hour=9, minute=15)
@@ -2533,7 +2540,7 @@ class TestDateTimeSelection:
         msg = text_msg(OWNER, "06-11-2026 10:30 AM")
         await sch.handle_input(msg)
         text = msg.reply_text.await_args.args[0]
-        assert "Start Date:</b> 06-11-2026" in text and "Next Execution:</b> 06-11-2026 10:30 AM IST" in text
+        assert _sc_ui("Start Date") + ":</b> 06-11-2026" in text and _sc_ui("Next Execution") + ":</b> 06-11-2026 10:30 AM IST" in text
 
     async def test_reschedule_offers_change_date_and_change_time(self, channel):
         doc = await schedule_doc(channel.id, status=store.STATUS_FAILED, error={"code": "X", "message": "m"})
@@ -2543,7 +2550,7 @@ class TestDateTimeSelection:
         assert {"sch:ok", "sch:cd", "sch:ct", "sch:abort"} == set(callbacks(markup))
         await press(OWNER, "cd")
         text, _ = edited(await press(OWNER, "day:20261109"))
-        assert "Date:</b> 09-11-2026" in text and "Time:</b> 07:45 AM IST" in text
+        assert _sc_ui("Date") + ":</b> 09-11-2026" in text and _sc_ui("Time") + ":</b> 07:45 AM IST" in text
 
     async def test_start_date_survives_a_restart(self, channel, telegram, clock):
         await to_confirm(channel.id, telegram, kind="daily", day="20261106", hour=10, minute=30)
@@ -2555,7 +2562,7 @@ class TestDateTimeSelection:
             ("2026-11-06", {"hour": 10, "minute": 30}, "Asia/Kolkata")
         await open_channel(OWNER, channel.id)
         text, _ = edited(await press(OWNER, f"it:{doc['schedule_id']}:p:0"))
-        assert "📅 <b>Start Date:</b> 06-11-2026" in text and "Next post:</b> 06-11-2026 · 10:30 AM IST" in text
+        assert _sc_ui("Start Date") + ":</b> 06-11-2026" in text and _sc_ui("Next post") + ":</b> 06-11-2026 · 10:30 AM IST" in text
         clock.now = ist(6, 10, 30)
         assert await sch.process_due() == 1 and await sch.process_due() == 0
 

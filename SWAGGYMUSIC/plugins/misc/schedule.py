@@ -6,25 +6,25 @@ filter includes SUDOERS, exactly like /logger), and every button press
 re-checks the permission (never trust the UI).
 
 FLOW
-    /Schedule -> 📌 One-Time Schedule | 🔁 Daily Schedule | 📋 Manage Schedules
+    /Schedule -> One-Time Schedule | Daily Schedule | Manage Schedules
       (sending a Channel ID right away opens that channel's schedules too)
-    📌 One-Time / 🔁 Daily -> send the Channel ID -> compose the post in
-       Telegram's own editor -> exact preview -> 📅 date (One-Time: the post
-       date; Daily: the start date — calendar or DD-MM-YYYY) -> ⏰ hour ->
+    One-Time / Daily -> send the Channel ID -> compose the post in
+       Telegram's own editor -> exact preview -> date (One-Time: the post
+       date; Daily: the start date — calendar or DD-MM-YYYY) -> hour ->
        minutes (or a typed hh:mm AM/PM) -> confirmation: Schedule Type,
-       Channel, Start Date, Time, Next Execution, with 📅 Change Date and
-       🕒 Change Time (each keeps the other) -> saved. A daily start date is
+       Channel, Start Date, Time, Next Execution, with Change Date and
+       Change Time (each keeps the other) -> saved. A daily start date is
        never changed: if today's time has passed, the confirmation says the
        first post goes out tomorrow.
-    📋 Manage -> send the Channel ID -> the channel's schedules: type,
-       next run and status (📜 History: completed / cancelled / missed
-       one-time posts); ➕ Add New -> choose One-Time or Daily -> as above
-      a one-time post -> ✏️ Edit / 🕒 Reschedule / 👁 Preview /
-         🚫 Cancel Schedule / 🗑 Delete
-      a daily schedule -> ✏️ Edit / 🕒 Change Time / ⏸ Pause / ▶️ Resume /
-         👁 Preview / 🗑 Delete
+    Manage -> send the Channel ID -> the channel's schedules: type,
+       next run and status (History: completed / cancelled / missed
+       one-time posts); Add New -> choose One-Time or Daily -> as above
+      a one-time post -> Edit / Reschedule / Preview /
+         Cancel Schedule / Delete
+      a daily schedule -> Edit / Change Time / Pause / Resume /
+         Preview / Delete
       (destructive actions ask for confirmation first)
-    Every step has ❌ Cancel (and ⬅️ Back where it makes sense). Times are
+    Every step has Cancel (and Back where it makes sense). Times are
     shown and typed in IST (utils/schedule_time.py).
 
 PERMISSIONS
@@ -38,8 +38,8 @@ PERMISSIONS
 FORMATTING (utils/schedule_content.py)
     The post is stored as text + Telegram message entities (custom emoji
     ids included) and sent back with those same entities — no HTML or
-    Markdown round trip. 📋 Plain Text mode removes formatting on purpose.
-    Nothing is ever added to a post. 🛡 Protection (from a separate cleanup
+    Markdown round trip. Plain Text mode removes formatting on purpose.
+    Nothing is ever added to a post. Protection (from a separate cleanup
     script) is ON only when the admin's own text contains "Radhe Radhe"
     (utils/protection_phrase.py) — it is shown, never written into the post.
 
@@ -54,7 +54,7 @@ DELIVERY (worker below, utils/scheduled_posts.py)
     (+ error), or deferred after a FloodWait. A post left in "sending" by a
     stopped bot is never auto-resent (its outcome is unknown).
 
-    One-time: published once, then "sent" (shown as ✅ Completed). If the
+    One-time: published once, then "sent" (shown as Completed). If the
     bot was offline at the post time and finds it more than
     SCHEDULE_MISSED_GRACE_MINUTES late, config.SCHEDULE_MISSED_POLICY
     decides: "send" (default) publishes it once now; "skip" marks it Missed.
@@ -101,6 +101,22 @@ from SWAGGYMUSIC.utils.channel_resolution import (
     ChannelResolutionError,
     resolve_channel_input,
 )
+from SWAGGYMUSIC.utils.text_style import (
+    SYM_ADD,
+    SYM_BACK,
+    SYM_REMOVE,
+    SYM_ITEM,
+    SYM_LIST,
+    SYM_NEXT,
+    SYM_OFF,
+    SYM_ON,
+    SYM_PROGRESS,
+    SYM_SECTION,
+    SYM_SUB,
+    SYM_WARN,
+    SYM_INFO,
+    small_caps,
+)
 from SWAGGYMUSIC.utils.permissions import is_sudo, verify_channel_admin
 from SWAGGYMUSIC.utils.schedule_content import (ContentError,
                                                 custom_emoji_delivery,
@@ -143,22 +159,13 @@ def missed_grace_seconds() -> int:
 
 
 # ---------------------------------------------------------------------------
-# Lettering — the Create Post panel's style ("Pᴏsᴛ Cʀᴇᴀᴛᴏʀ", "❌ Cᴀɴᴄᴇʟ"):
-# the first letter stays a capital, the rest become small capitals. "s" and
-# "x" stay ASCII there too ("Pᴏsᴛ", "Tᴇxᴛ").
+# Lettering — the ONE shared small-caps helper (utils/text_style.py): the
+# first letter stays a capital, the rest become small capitals. "s" and
+# "x" stay ASCII there too ("Pᴏsᴛ", "Tᴇxᴛ"). _sc is a local alias so the
+# call sites in this module stay readable.
 # ---------------------------------------------------------------------------
 
-_SMALL_CAPS = str.maketrans({
-    "a": "ᴀ", "b": "ʙ", "c": "ᴄ", "d": "ᴅ", "e": "ᴇ",
-    "f": "ғ", "g": "ɢ", "h": "ʜ", "i": "ɪ", "j": "ᴊ",
-    "k": "ᴋ", "l": "ʟ", "m": "ᴍ", "n": "ɴ", "o": "ᴏ",
-    "p": "ᴘ", "q": "ǫ", "r": "ʀ", "t": "ᴛ", "u": "ᴜ",
-    "v": "ᴠ", "w": "ᴡ", "y": "ʏ", "z": "ᴢ",
-})
-
-
-def _sc(text: str) -> str:
-    return text.translate(_SMALL_CAPS)
+_sc = small_caps
 
 
 def _btn(label: str, data: str, style: Optional[ButtonStyle] = None) -> InlineKeyboardButton:
@@ -169,29 +176,30 @@ def _btn(label: str, data: str, style: Optional[ButtonStyle] = None) -> InlineKe
 
 
 def _cancel_btn() -> InlineKeyboardButton:
-    return _btn("❌ " + _sc("Cancel"), "abort", ButtonStyle.DANGER)
+    return _btn(SYM_OFF + " " + _sc("Cancel"), "abort", ButtonStyle.DANGER)
 
 
 def _back_btn(data: str = "bk") -> InlineKeyboardButton:
-    return _btn("⬅️ " + _sc("Back"), data, ButtonStyle.DANGER)
+    return _btn(SYM_BACK + " " + _sc("Back"), data, ButtonStyle.DANGER)
 
 
 STATUS_LABELS = {
-    store.STATUS_SCHEDULED: "🟢 Scheduled",
-    store.STATUS_SENDING: "⏳ Sending",
-    store.STATUS_SENT: "✅ Completed",
-    store.STATUS_FAILED: "🔴 Failed",
-    store.STATUS_CANCELLED: "🚫 Cancelled",
-    store.STATUS_MISSED: "⌛ Missed",
-    store.STATUS_PAUSED: "⏸ Paused",
+    store.STATUS_SCHEDULED: SYM_PROGRESS + " " + _sc("Scheduled"),
+    store.STATUS_SENDING: SYM_PROGRESS + " " + _sc("Sending"),
+    store.STATUS_SENT: SYM_ON + " " + _sc("Completed"),
+    store.STATUS_FAILED: SYM_OFF + " " + _sc("Failed"),
+    store.STATUS_CANCELLED: SYM_OFF + " " + _sc("Cancelled"),
+    store.STATUS_MISSED: SYM_OFF + " " + _sc("Missed"),
+    store.STATUS_PAUSED: SYM_PROGRESS + " " + _sc("Paused"),
 }
-TYPE_LABELS = {store.TYPE_ONCE: "📌 One-Time", store.TYPE_DAILY: "🔁 Daily"}
+TYPE_LABELS = {store.TYPE_ONCE: SYM_SUB + " " + _sc("One-Time"),
+               store.TYPE_DAILY: SYM_SUB + " " + _sc("Daily")}
 
 
 def _status_label(doc: Dict[str, Any]) -> str:
     status = doc.get("status")
     if status == store.STATUS_SCHEDULED and store.is_daily(doc):
-        return "🟢 Active"
+        return SYM_ON + " " + _sc("Active")
     return STATUS_LABELS.get(status, str(status))
 
 
@@ -202,17 +210,17 @@ def _daily_label(doc_or_time: Any) -> str:
     return f"{st.fmt_hhmm(hour, minute)} IST"
 
 HOME_TEXT = (
-    "🗓 <b>" + _sc("Scheduled Posts") + "</b>\n\n"
-    "📌 <b>One-Time</b> — publish a post once, at the date and time you pick.\n"
-    "🔁 <b>Daily</b> — publish a post every day at the same time, from the date you pick.\n"
-    "📋 <b>Manage</b> — see a channel's schedules: edit, pause, resume, "
-    "reschedule, cancel or delete them.\n\n"
-    "All times are IST (Asia/Kolkata).\n"
-    "<i>Tip: send the channel's numeric Channel ID (like -1001234567890) "
-    "to open its schedules directly.</i>"
+    SYM_SECTION + " <b>" + _sc("Scheduled Posts") + "</b>\n\n"
+    + SYM_ITEM + " <b>" + _sc("One-Time") + "</b> — " + _sc("publish a post once, at the date and time you pick.") + "\n"
+    + SYM_ITEM + " <b>" + _sc("Daily") + "</b> — " + _sc("publish a post every day at the same time, from the date you pick.") + "\n"
+    + SYM_ITEM + " <b>" + _sc("Manage") + "</b> — " + _sc("see a channel's schedules: edit, pause, resume, "
+    "reschedule, cancel or delete them.") + "\n\n"
+    + _sc("All times are IST (Asia/Kolkata).") + "\n"
+    + "<i>" + _sc("Tip: send the channel's numeric Channel ID (like -1001234567890) "
+    "to open its schedules directly.") + "</i>"
 )
-CLOSED_TEXT = "❌ <b>" + _sc("Schedule Manager Closed") + ".</b>"
-EXPIRED_TEXT = "⌛ This step has expired. Send /Schedule to start again."
+CLOSED_TEXT = SYM_OFF + " <b>" + _sc("Schedule Manager Closed") + ".</b>"
+EXPIRED_TEXT = SYM_WARN + " " + _sc("This step has expired. Send /Schedule to start again.")
 # Panels and notices never need a link preview (Kurigram 2.2.25 deprecates
 # the old disable_web_page_preview flag in favour of LinkPreviewOptions).
 _NO_PREVIEW = types.LinkPreviewOptions(is_disabled=True)
@@ -285,8 +293,8 @@ def _reset_wizard(session: Dict[str, Any], step: str = "list") -> None:
 
 
 def _snapshot(session: Dict[str, Any]) -> None:
-    """Remember the date/time shown on the confirmation screen, so ⬅️ Back
-    from 📅 Change Date / 🕒 Change Time returns to it unchanged."""
+    """Remember the date/time shown on the confirmation screen, so Back
+    from Change Date / Change Time returns to it unchanged."""
     session["confirmed"] = {key: session.get(key)
                             for key in ("day", "cal", "hour", "daily_time", "scheduled_at")}
     session["change_from"] = None
@@ -331,16 +339,16 @@ async def _check_channel(channel_id: int, user_id: int) -> Tuple[bool, Any, Opti
         chat = await app.get_chat(channel_id)
     except Exception as exc:
         return False, None, (
-            "❌ <b>I can't access that channel.</b>\n\n"
-            "Add me to the channel as an admin with <b>Post Messages</b>, "
-            "then try again.\n\n"
+            SYM_OFF + " <b>" + _sc("I can't access that channel") + ".</b>\n\n"
+            + _sc("Add me to the channel as an admin with <b>Post Messages</b>, "
+            "then try again.") + "\n\n"
             f"<code>{_esc(type(exc).__name__)}</code>"
         )
     if getattr(chat, "type", None) != ChatType.CHANNEL:
         return False, None, (
-            "❌ <b>That is not a channel.</b>\n\n"
-            "Scheduled posts work in channels. Send the channel's numeric "
-            "Channel ID such as <code>-1001234567890</code>."
+            SYM_OFF + " <b>" + _sc("That is not a channel") + ".</b>\n\n"
+            + _sc("Scheduled posts work in channels. Send the channel's numeric "
+            "Channel ID such as <code>-1001234567890</code>.")
         )
     ok, reason = await verify_channel_admin(
         channel_id, user_id, require_delete=False, require_post=True,
@@ -369,16 +377,16 @@ def _chat_title(chat: Any, channel_id: int) -> str:
 
 def _retry_markup() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[
-        _btn("🔄 " + _sc("Retry"), "retry", ButtonStyle.PRIMARY), _cancel_btn(),
+        _btn(_sc("Retry"), "retry", ButtonStyle.PRIMARY), _cancel_btn(),
     ]])
 
 
 def render_home() -> Tuple[str, InlineKeyboardMarkup]:
     """/Schedule: choose the schedule type, or manage existing schedules."""
     return HOME_TEXT, InlineKeyboardMarkup([
-        [_btn("📌 " + _sc("One-Time Schedule"), "ty:once", ButtonStyle.PRIMARY),
-         _btn("🔁 " + _sc("Daily Schedule"), "ty:daily", ButtonStyle.PRIMARY)],
-        [_btn("📋 " + _sc("Manage Schedules"), "mg", ButtonStyle.SUCCESS)],
+        [_btn(SYM_ITEM + " " + _sc("One-Time Schedule"), "ty:once", ButtonStyle.PRIMARY),
+         _btn(SYM_ITEM + " " + _sc("Daily Schedule"), "ty:daily", ButtonStyle.PRIMARY)],
+        [_btn(SYM_LIST + " " + _sc("Manage Schedules"), "mg", ButtonStyle.SUCCESS)],
         [_cancel_btn()],
     ])
 
@@ -390,17 +398,17 @@ def render_ask_channel(session: Dict[str, Any]) -> Tuple[str, InlineKeyboardMark
 
 
 def render_types(session: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
-    """➕ Add New for a known channel: One-Time or Daily?"""
+    """Add New for a known channel: One-Time or Daily?"""
     text = (
-        "➕ <b>" + _sc("New Schedule") + f"</b> — <b>{_esc(session.get('channel_title'))}</b>\n\n"
-        "📌 <b>One-Time</b> — publish the post once, at the date and time you pick.\n"
-        "🔁 <b>Daily</b> — publish it every day at the same time (IST), from the start "
-        "date you pick until you pause or delete it.\n\n"
-        "Choose the schedule type:"
+        SYM_SUB + " <b>" + _sc("New Schedule") + f"</b> — <b>{_esc(session.get('channel_title'))}</b>\n\n"
+        + SYM_ITEM + " <b>" + _sc("One-Time") + "</b> — " + _sc("publish the post once, at the date and time you pick.") + "\n"
+        + SYM_ITEM + " <b>" + _sc("Daily") + "</b> — " + _sc("publish it every day at the same time (IST), from the start "
+        "date you pick until you pause or delete it.") + "\n\n"
+        + _sc("Choose the schedule type") + ":"
     )
     return text, InlineKeyboardMarkup([
-        [_btn("📌 " + _sc("One-Time Schedule"), "ty:once", ButtonStyle.PRIMARY),
-         _btn("🔁 " + _sc("Daily Schedule"), "ty:daily", ButtonStyle.PRIMARY)],
+        [_btn(SYM_ITEM + " " + _sc("One-Time Schedule"), "ty:once", ButtonStyle.PRIMARY),
+         _btn(SYM_ITEM + " " + _sc("Daily Schedule"), "ty:daily", ButtonStyle.PRIMARY)],
         [_back_btn(), _cancel_btn()],
     ])
 
@@ -421,17 +429,17 @@ async def render_list(channel_id: int, title: str, view: str = "p", page: int = 
         )
 
     header = (
-        ("🗓 <b>" + _sc("Scheduled Posts") + "</b>") if pending
-        else ("📜 <b>" + _sc("Post History") + "</b>")
+        (SYM_SECTION + " <b>" + _sc("Scheduled Posts") + "</b>") if pending
+        else (SYM_SECTION + " <b>" + _sc("Post History") + "</b>")
     )
     lines = []
     if notice:
         lines += [notice, ""]
     lines += [f"{header} — <b>{_esc(title)}</b>",
-              f"🆔 <b>Channel ID:</b> <code>{int(channel_id)}</code>", ""]
+              f"<b>{_sc('Channel ID')}:</b> <code>{int(channel_id)}</code>", ""]
     if not posts:
-        lines.append("No scheduled posts found for this channel." if pending
-                     else "No completed, cancelled or missed posts yet.")
+        lines.append(_sc("No scheduled posts found for this channel.") if pending
+                     else _sc("No completed, cancelled or missed posts yet."))
     rows: List[List[InlineKeyboardButton]] = []
     number_row: List[InlineKeyboardButton] = []
     for index, doc in enumerate(posts, start=page * PAGE_SIZE + 1):
@@ -441,14 +449,15 @@ async def render_list(channel_id: int, title: str, view: str = "p", page: int = 
         if store.is_daily(doc):
             paused = doc.get("status") == store.STATUS_PAUSED
             lines += [
-                "   📅 Next: — (paused)" if paused else f"   📅 Next: {st.fmt_date(ts)}",
-                f"   ⏰ {_daily_label(doc)} · every day",
+                "   " + _sc("Next") + ": — (" + _sc("paused") + ")" if paused
+                else f"   {_sc('Next')}: {st.fmt_date(ts)}",
+                f"   {_sc('Time')}: {_daily_label(doc)} · {_sc('every day')}",
             ]
         else:
-            lines += [f"   📅 {st.fmt_date(ts)}", f"   ⏰ {st.fmt_time(ts)}"]
+            lines += [f"   {_sc('Date')}: {st.fmt_date(ts)}", f"   {_sc('Time')}: {st.fmt_time(ts)}"]
         lines += [
-            f"   Type: {TYPE_LABELS[store.schedule_type(doc)]}",
-            f"   Status: {_status_label(doc)}",
+            f"   {_sc('Type')}: {TYPE_LABELS[store.schedule_type(doc)]}",
+            f"   {_sc('Status')}: {_status_label(doc)}",
             "",
         ]
         number_row.append(_btn(str(index), f"it:{sid}:{view}:{page}"))
@@ -458,29 +467,29 @@ async def render_list(channel_id: int, title: str, view: str = "p", page: int = 
     if number_row:
         rows.append(number_row)
     if total_pages > 1:
-        lines.append(f"<i>Page {page + 1}/{total_pages} · {total} posts</i>")
+        lines.append(f"<i>{_sc('Page')} {page + 1}/{total_pages} · {total} {_sc('posts')}</i>")
         nav = []
         if page > 0:
-            nav.append(_btn("◀️", f"ls:{channel_id}:{view}:{page - 1}", ButtonStyle.PRIMARY))
+            nav.append(_btn(SYM_BACK, f"ls:{channel_id}:{view}:{page - 1}", ButtonStyle.PRIMARY))
         nav.append(_btn(f"{page + 1}/{total_pages}", "nop"))
         if page + 1 < total_pages:
-            nav.append(_btn("▶️", f"ls:{channel_id}:{view}:{page + 1}", ButtonStyle.PRIMARY))
+            nav.append(_btn(SYM_NEXT, f"ls:{channel_id}:{view}:{page + 1}", ButtonStyle.PRIMARY))
         rows.append(nav)
     if pending:
         rows.append([
-            _btn("➕ " + _sc("Add New"), f"new:{channel_id}", ButtonStyle.SUCCESS),
-            _btn("🔄 " + _sc("Refresh"), f"ls:{channel_id}:p:{page}", ButtonStyle.PRIMARY),
+            _btn(SYM_ADD + " " + _sc("Add New"), f"new:{channel_id}", ButtonStyle.SUCCESS),
+            _btn(_sc("Refresh"), f"ls:{channel_id}:p:{page}", ButtonStyle.PRIMARY),
         ])
         rows.append([
-            _btn("📜 " + _sc("History"), f"ls:{channel_id}:h:0", ButtonStyle.PRIMARY),
-            _btn("❌ " + _sc("Close"), "x", ButtonStyle.DANGER),
+            _btn(SYM_LIST + " " + _sc("History"), f"ls:{channel_id}:h:0", ButtonStyle.PRIMARY),
+            _btn(SYM_OFF + " " + _sc("Close"), "x", ButtonStyle.DANGER),
         ])
     else:
         rows.append([
             _back_btn(f"ls:{channel_id}:p:0"),
-            _btn("🔄 " + _sc("Refresh"), f"ls:{channel_id}:h:{page}", ButtonStyle.PRIMARY),
+            _btn(_sc("Refresh"), f"ls:{channel_id}:h:{page}", ButtonStyle.PRIMARY),
         ])
-        rows.append([_btn("❌ " + _sc("Close"), "x", ButtonStyle.DANGER)])
+        rows.append([_btn(SYM_OFF + " " + _sc("Close"), "x", ButtonStyle.DANGER)])
     return "\n".join(lines).rstrip(), InlineKeyboardMarkup(rows)
 
 
@@ -492,53 +501,54 @@ def render_daily_item(doc: Dict[str, Any], view: str = "p", page: int = 0,
     content = doc.get("content") or {}
     lines = [notice, ""] if notice else []
     lines += [
-        "🔁 <b>" + _sc("Daily Schedule") + f"</b> <code>#{sid}</code>",
+        SYM_SUB + " <b>" + _sc("Daily Schedule") + f"</b> <code>#{sid}</code>",
         "",
-        f"📌 <b>Channel:</b> {_esc(doc.get('channel_title') or doc['channel_id'])}",
-        f"🔁 <b>Repeats:</b> Every day at {_daily_label(doc)}",
-        f"📅 <b>Start Date:</b> {st.fmt_day(store.start_date_of(doc))}",
-        "⏭ <b>Next post:</b> — paused" if status == store.STATUS_PAUSED
-        else f"⏭ <b>Next post:</b> {_when(ts)}",
-        f"📊 <b>Status:</b> {_status_label(doc)}",
-        f"📝 <b>Type:</b> {kind_label(content)}",
-        f"✨ <b>Formatting:</b> {formatting_label(content)}",
-        f"🛡 <b>Protection:</b> {protection_label(content)}",
-        f"💬 <b>Preview:</b> {_esc(preview_line(content, 48))}",
-        f"👤 <b>Created by:</b> <code>{int(doc.get('creator_id') or 0)}</code>",
+        f"<b>{_sc('Channel')}:</b> {_esc(doc.get('channel_title') or doc['channel_id'])}",
+        f"<b>{_sc('Repeats')}:</b> {_sc('Every day at')} {_daily_label(doc)}",
+        f"<b>{_sc('Start Date')}:</b> {st.fmt_day(store.start_date_of(doc))}",
+        f"<b>{_sc('Next post')}:</b> — {_sc('paused')}" if status == store.STATUS_PAUSED
+        else f"<b>{_sc('Next post')}:</b> {_when(ts)}",
+        f"<b>{_sc('Status')}:</b> {_status_label(doc)}",
+        f"<b>{_sc('Type')}:</b> {kind_label(content)}",
+        f"<b>{_sc('Formatting')}:</b> {formatting_label(content)}",
+        f"<b>{_sc('Protection')}:</b> {protection_label(content)}",
+        f"<b>{_sc('Preview')}:</b> {_esc(preview_line(content, 48))}",
+        f"<b>{_sc('Created by')}:</b> <code>{int(doc.get('creator_id') or 0)}</code>",
     ]
     if doc.get("last_run_at"):
-        last = f"✅ <b>Last post:</b> {_when(int(doc['last_run_at']))}"
+        last = f"<b>{_sc('Last post')}:</b> {_when(int(doc['last_run_at']))}"
         if doc.get("last_sent_message_id"):
-            last += f" · message <code>{int(doc['last_sent_message_id'])}</code>"
+            last += f" · {_sc('message')} <code>{int(doc['last_sent_message_id'])}</code>"
         lines.append(last)
-    lines.append(f"🔢 <b>Posts published:</b> {int(doc.get('run_count') or 0)}")
+    lines.append(f"<b>{_sc('Posts published')}:</b> {int(doc.get('run_count') or 0)}")
     skip = doc.get("last_skip") or {}
     if skip.get("occurrence"):
-        lines.append(f"⌛ <b>Last skipped:</b> {_when(int(skip['occurrence']))} (the bot was offline)")
+        lines.append(f"<b>{_sc('Last skipped')}:</b> {_when(int(skip['occurrence']))} "
+                     + _sc("(the bot was offline)"))
     error = doc.get("error") or {}
     if error:
         when = f" ({_when(int(error['occurrence']))})" if error.get("occurrence") else ""
-        lines.append(f"⚠️ <b>Last error{when}:</b> <code>{_esc(error.get('code'))}</code> — "
+        lines.append(SYM_WARN + f" <b>{_sc('Last error')}{when}:</b> <code>{_esc(error.get('code'))}</code> — "
                      f"{_esc(error.get('message'))}")
     for warning in doc.get("delivery_warnings") or []:
-        lines.append(f"⚠️ {_esc(warning)}")
+        lines.append(SYM_WARN + " " + _esc(warning))
 
     rows: List[List[InlineKeyboardButton]] = []
     if status in store.RETIMABLE_STATUSES:
         rows.append([
-            _btn("✏️ " + _sc("Edit"), f"ed:{sid}", ButtonStyle.PRIMARY),
-            _btn("🕒 " + _sc("Change Time"), f"rs:{sid}", ButtonStyle.PRIMARY),
+            _btn(_sc("Edit"), f"ed:{sid}", ButtonStyle.PRIMARY),
+            _btn(_sc("Change Time"), f"rs:{sid}", ButtonStyle.PRIMARY),
         ])
     if status == store.STATUS_SCHEDULED:
-        rows.append([_btn("⏸ " + _sc("Pause"), f"ps:{sid}", ButtonStyle.PRIMARY)])
+        rows.append([_btn(_sc("Pause"), f"ps:{sid}", ButtonStyle.PRIMARY)])
     elif status == store.STATUS_PAUSED:
-        rows.append([_btn("▶️ " + _sc("Resume"), f"rm:{sid}", ButtonStyle.SUCCESS)])
-    preview_row = [_btn("👁 " + _sc("Preview"), f"pv:{sid}", ButtonStyle.PRIMARY)]
+        rows.append([_btn(SYM_NEXT + " " + _sc("Resume"), f"rm:{sid}", ButtonStyle.SUCCESS)])
+    preview_row = [_btn(_sc("Preview"), f"pv:{sid}", ButtonStyle.PRIMARY)]
     if status in store.DELETABLE_STATUSES:
-        preview_row.append(_btn("🗑 " + _sc("Delete"), f"da:{sid}", ButtonStyle.DANGER))
+        preview_row.append(_btn(SYM_REMOVE + " " + _sc("Delete"), f"da:{sid}", ButtonStyle.DANGER))
     rows.append(preview_row)
     if status == store.STATUS_SENDING:
-        rows.append([_btn("🔄 " + _sc("Refresh"), f"it:{sid}:{view}:{page}", ButtonStyle.PRIMARY)])
+        rows.append([_btn(_sc("Refresh"), f"it:{sid}:{view}:{page}", ButtonStyle.PRIMARY)])
     rows.append([_back_btn(f"ls:{int(doc['channel_id'])}:{view}:{page}")])
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
@@ -555,77 +565,79 @@ def render_item(doc: Dict[str, Any], view: str = "p", page: int = 0,
     if notice:
         lines += [notice, ""]
     lines += [
-        "🗓 <b>" + _sc("Scheduled Post") + f"</b> <code>#{sid}</code>",
+        SYM_SUB + " <b>" + _sc("Scheduled Post") + f"</b> <code>#{sid}</code>",
         "",
-        f"📌 <b>Channel:</b> {_esc(doc.get('channel_title') or doc['channel_id'])}",
-        f"🗂 <b>Schedule:</b> {TYPE_LABELS[store.TYPE_ONCE]}",
-        f"📅 <b>Date:</b> {st.fmt_date(ts)}",
-        f"⏰ <b>Time:</b> {st.fmt_time(ts)}",
-        f"📊 <b>Status:</b> {_status_label(doc)}",
-        f"📝 <b>Type:</b> {kind_label(content)}",
-        f"✨ <b>Formatting:</b> {formatting_label(content)}",
-        f"🛡 <b>Protection:</b> {protection_label(content)}",
-        f"💬 <b>Preview:</b> {_esc(preview_line(content, 48))}",
-        f"👤 <b>Created by:</b> <code>{int(doc.get('creator_id') or 0)}</code>",
+        f"<b>{_sc('Channel')}:</b> {_esc(doc.get('channel_title') or doc['channel_id'])}",
+        f"<b>{_sc('Schedule')}:</b> {TYPE_LABELS[store.TYPE_ONCE]}",
+        f"<b>{_sc('Date')}:</b> {st.fmt_date(ts)}",
+        f"<b>{_sc('Time')}:</b> {st.fmt_time(ts)}",
+        f"<b>{_sc('Status')}:</b> {_status_label(doc)}",
+        f"<b>{_sc('Type')}:</b> {kind_label(content)}",
+        f"<b>{_sc('Formatting')}:</b> {formatting_label(content)}",
+        f"<b>{_sc('Protection')}:</b> {protection_label(content)}",
+        f"<b>{_sc('Preview')}:</b> {_esc(preview_line(content, 48))}",
+        f"<b>{_sc('Created by')}:</b> <code>{int(doc.get('creator_id') or 0)}</code>",
     ]
     if status == store.STATUS_SENT:
         sent_at = doc.get("sent_at")
         if sent_at:
-            lines.append(f"✅ <b>Sent:</b> {_when(int(sent_at))}")
+            lines.append(f"<b>{_sc('Sent')}:</b> {_when(int(sent_at))}")
         if doc.get("sent_message_id"):
-            lines.append(f"🔢 <b>Message ID:</b> <code>{int(doc['sent_message_id'])}</code>")
+            lines.append(f"<b>{_sc('Message ID')}:</b> <code>{int(doc['sent_message_id'])}</code>")
         if (doc.get("late_by") or 0) >= 60:
-            lines.append(f"⏱ <b>Late by:</b> {int(doc['late_by']) // 60} min (the bot was offline)")
+            lines.append(f"<b>{_sc('Late by')}:</b> {int(doc['late_by']) // 60} "
+                         + _sc("min (the bot was offline)"))
     error = doc.get("error") or {}
     if status in (store.STATUS_FAILED, store.STATUS_MISSED) and error:
-        lines.append(f"⚠️ <b>Error:</b> <code>{_esc(error.get('code'))}</code> — {_esc(error.get('message'))}")
+        lines.append(SYM_WARN + f" <b>{_sc('Error')}:</b> <code>{_esc(error.get('code'))}</code> — {_esc(error.get('message'))}")
     for warning in doc.get("delivery_warnings") or []:
-        lines.append(f"⚠️ {_esc(warning)}")
+        lines.append(SYM_WARN + " " + _esc(warning))
 
     rows: List[List[InlineKeyboardButton]] = []
     if status in store.EDITABLE_STATUSES:
         rows.append([
-            _btn("✏️ " + _sc("Edit"), f"ed:{sid}", ButtonStyle.PRIMARY),
-            _btn("🕒 " + _sc("Reschedule"), f"rs:{sid}", ButtonStyle.PRIMARY),
+            _btn(_sc("Edit"), f"ed:{sid}", ButtonStyle.PRIMARY),
+            _btn(_sc("Reschedule"), f"rs:{sid}", ButtonStyle.PRIMARY),
         ])
-    preview_row = [_btn("👁 " + _sc("Preview"), f"pv:{sid}", ButtonStyle.PRIMARY)]
+    preview_row = [_btn(_sc("Preview"), f"pv:{sid}", ButtonStyle.PRIMARY)]
     if status in store.CANCELLABLE_STATUSES:
-        preview_row.append(_btn("🚫 " + _sc("Cancel Schedule"), f"ca:{sid}", ButtonStyle.DANGER))
+        preview_row.append(_btn(SYM_OFF + " " + _sc("Cancel Schedule"), f"ca:{sid}", ButtonStyle.DANGER))
     rows.append(preview_row)
     if status in store.DELETABLE_STATUSES:
-        rows.append([_btn("🗑 " + _sc("Delete"), f"da:{sid}", ButtonStyle.DANGER)])
+        rows.append([_btn(SYM_REMOVE + " " + _sc("Delete"), f"da:{sid}", ButtonStyle.DANGER)])
     if status == store.STATUS_SENDING:
-        rows.append([_btn("🔄 " + _sc("Refresh"), f"it:{sid}:{view}:{page}", ButtonStyle.PRIMARY)])
+        rows.append([_btn(_sc("Refresh"), f"it:{sid}:{view}:{page}", ButtonStyle.PRIMARY)])
     rows.append([_back_btn(f"ls:{int(doc['channel_id'])}:{view}:{page}")])
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
 
 def render_compose(session: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
     if session.get("mode") == "edit":
-        header = "✏️ <b>" + _sc("Edit Post") + f"</b> <code>#{session['target']}</code>"
+        header = SYM_SUB + " <b>" + _sc("Edit Post") + f"</b> <code>#{session['target']}</code>"
     else:
-        header = "✍️ <b>" + _sc("Compose Post") + "</b>"
+        header = SYM_SUB + " <b>" + _sc("Compose Post") + "</b>"
         if session.get("kind") in TYPE_LABELS:
             header += f" — {TYPE_LABELS[session['kind']]}"
     plain = session.get("plain_mode")
     mode_line = (
-        "📋 <b>Plain Text Mode:</b> ON — formatting will be removed from the "
-        "message you send; the text stays exactly the same."
-        if plain else "📋 <b>Plain Text Mode:</b> OFF"
+        "<b>" + _sc("Plain Text Mode") + ":</b> " + _sc("On") + " — "
+        + _sc("formatting will be removed from the "
+        "message you send; the text stays exactly the same.")
+        if plain else "<b>" + _sc("Plain Text Mode") + ":</b> " + _sc("Off")
     )
     text = (
         f"{header}\n"
-        f"📌 <b>Channel:</b> {_esc(session.get('channel_title'))}\n\n"
-        "Send the post exactly as it should appear in the channel. Format it "
+        f"<b>{_sc('Channel')}:</b> {_esc(session.get('channel_title'))}\n\n"
+        + _sc("Send the post exactly as it should appear in the channel. Format it "
         "with Telegram's own editor — <b>bold</b>, <i>italic</i>, <u>underline</u>, "
         "<s>strikethrough</s>, <tg-spoiler>spoiler</tg-spoiler>, "
-        "<code>monospace</code>, links and Premium custom emoji are all kept.\n\n"
-        "You can also send ONE photo, video, GIF, document, audio or voice note "
-        "with a caption.\n\n"
+        "<code>monospace</code>, links and Premium custom emoji are all kept.") + "\n\n"
+        + _sc("You can also send ONE photo, video, GIF, document, audio or voice note "
+        "with a caption.") + "\n\n"
         f"{mode_line}"
     )
     markup = InlineKeyboardMarkup([
-        [_btn("📋 " + _sc("Plain Text") + (": ON" if plain else ": OFF"), "pm", ButtonStyle.PRIMARY)],
+        [_btn(_sc("Plain Text") + (": " + _sc("On") if plain else ": " + _sc("Off")), "pm", ButtonStyle.PRIMARY)],
         [_back_btn(), _cancel_btn()],
     ])
     return text, markup
@@ -635,40 +647,42 @@ def render_preview_controls(session: Dict[str, Any], *, kept: Optional[int] = No
                             wanted: int = 0) -> Tuple[str, InlineKeyboardMarkup]:
     draft = session["draft"]
     lines = [
-        "👁 <b>" + _sc("Preview") + "</b> ☝️ — the message above is exactly how "
-        "the post will look.",
+        SYM_SUB + " <b>" + _sc("Preview") + "</b> — "
+        + _sc("the message above is exactly how the post will look."),
         "",
-        f"📝 <b>Type:</b> {kind_label(draft)}",
-        f"✨ <b>Formatting:</b> {formatting_label(draft)}",
-        f"🛡 <b>Protection:</b> {protection_label(draft)}",
+        f"<b>{_sc('Type')}:</b> {kind_label(draft)}",
+        f"<b>{_sc('Formatting')}:</b> {formatting_label(draft)}",
+        f"<b>{_sc('Protection')}:</b> {protection_label(draft)}",
     ]
     if draft.get("plain_text"):
-        lines.append("📋 <b>Plain text mode is active</b> — all formatting was removed.")
+        lines.append("<b>" + _sc("Plain text mode is active") + "</b> — "
+                     + _sc("all formatting was removed."))
     _total, custom = entity_counts(draft)
     if custom:
         if kept is not None and kept < wanted:
             lines.append(
-                f"⚠️ Telegram did not show {wanted - kept} of {wanted} custom emoji even in "
+                SYM_WARN + " " + _sc(f"Telegram did not show {wanted - kept} of {wanted} custom emoji even in "
                 "this private preview: the bot can only use Premium emoji if its owner "
-                "has Telegram Premium."
+                "has Telegram Premium.")
             )
         lines.append(
-            "⚠️ <b>Premium emoji in channels:</b> Telegram lets bots post custom "
+            SYM_WARN + " <b>" + _sc("Premium emoji in channels") + ":</b> "
+            + _sc("Telegram lets bots post custom "
             "emoji in channels only if the bot owns a Fragment username; otherwise "
             "Telegram may replace them with standard emoji or refuse the post. "
-            "After delivery the bot tells you what Telegram did."
+            "After delivery the bot tells you what Telegram did.")
         )
     if session.get("mode") == "edit":
-        primary = _btn("💾 " + _sc("Save Changes"), "nx", ButtonStyle.SUCCESS)
+        primary = _btn(SYM_ON + " " + _sc("Save Changes"), "nx", ButtonStyle.SUCCESS)
     else:
-        primary = _btn("➡️ " + _sc("Continue"), "nx", ButtonStyle.SUCCESS)
+        primary = _btn(SYM_NEXT + " " + _sc("Continue"), "nx", ButtonStyle.SUCCESS)
     if draft.get("plain_text") and session.get("original") and session["original"].get("entities"):
-        toggle = _btn("✨ " + _sc("Restore Formatting"), "pt", ButtonStyle.PRIMARY)
+        toggle = _btn(_sc("Restore Formatting"), "pt", ButtonStyle.PRIMARY)
     elif draft.get("entities"):
-        toggle = _btn("📋 " + _sc("Plain Text"), "pt", ButtonStyle.PRIMARY)
+        toggle = _btn(_sc("Plain Text"), "pt", ButtonStyle.PRIMARY)
     else:
         toggle = None
-    edit_row = [_btn("✏️ " + _sc("Edit Message"), "cm", ButtonStyle.PRIMARY)]
+    edit_row = [_btn(_sc("Edit Message"), "cm", ButtonStyle.PRIMARY)]
     if toggle is not None:
         edit_row.append(toggle)
     markup = InlineKeyboardMarkup([[primary], edit_row, [_cancel_btn()]])
@@ -684,44 +698,46 @@ def render_calendar(session: Dict[str, Any], notice: Optional[str] = None) -> Tu
     if notice:
         lines += [notice, ""]
     if session.get("mode") == "reschedule":
-        lines.append("🕒 <b>" + _sc("Reschedule") + f"</b> <code>#{session['target']}</code>")
+        lines.append(SYM_SUB + " <b>" + _sc("Reschedule") + f"</b> <code>#{session['target']}</code>")
         current = session.get("current_at")
         if current:
-            lines.append(f"Currently: {_when(int(current))}")
+            lines.append(_sc("Currently") + f": {_when(int(current))}")
         lines.append("")
     daily_new = session.get("mode") == "new" and session.get("kind") == store.TYPE_DAILY
     lines += [
-        ("📅 <b>" + _sc("Start Date") + "</b>") if daily_new else ("📅 <b>" + _sc("Select Date") + "</b>"),
-        f"🕒 Now: {_when(now)}",
+        (SYM_SUB + " <b>" + _sc("Start Date") + "</b>") if daily_new
+        else (SYM_SUB + " <b>" + _sc("Select Date") + "</b>"),
+        _sc("Now") + f": {_when(now)}",
         "",
     ]
     if daily_new:
-        lines.append("Tap the day the daily schedule starts (IST), or send it as "
+        lines.append(_sc("Tap the day the daily schedule starts (IST), or send it as "
                      "<code>DD-MM-YYYY</code> — optionally with the time, e.g. "
-                     "<code>06-11-2026 10:30 AM</code>.")
+                     "<code>06-11-2026 10:30 AM</code>."))
     else:
-        lines.append("Tap a date (IST), or send it as <code>DD-MM-YYYY</code> — optionally with "
-                     "the time, e.g. <code>05-11-2026 10:30 PM</code>.")
+        lines.append(_sc("Tap a date (IST), or send it as <code>DD-MM-YYYY</code> — optionally with "
+                     "the time, e.g. <code>05-11-2026 10:30 PM</code>."))
     if session.get("change_from") == "date" and session.get("scheduled_at"):
         start = _session_day(session)
         if daily_new and session.get("daily_time") and start is not None:
-            current = (f"starts {st.fmt_day(start)}, every day at "
+            current = (_sc("starts") + f" {st.fmt_day(start)}, " + _sc("every day at") + " "
                        f"{_daily_label(tuple(session['daily_time']))}")
         else:
             current = st.fmt_datetime(int(session["scheduled_at"]))
-        lines.append(f"<i>Currently: {current} — the time stays the same.</i>")
+        lines.append("<i>" + _sc("Currently") + f": {current} — "
+                     + _sc("the time stays the same.") + "</i>")
     selected = session.get("day")
     rows: List[List[InlineKeyboardButton]] = []
     prev_ym = st.shift_month(year, month, -1)
     next_ym = st.shift_month(year, month, 1)
     nav = []
     if (prev_ym[0], prev_ym[1]) >= (today.year, today.month):
-        nav.append(_btn("◀️", f"cal:{prev_ym[0]:04d}{prev_ym[1]:02d}", ButtonStyle.PRIMARY))
-    nav.append(_btn(st.month_label(year, month), "nop"))
+        nav.append(_btn(SYM_BACK, f"cal:{prev_ym[0]:04d}{prev_ym[1]:02d}", ButtonStyle.PRIMARY))
+    nav.append(_btn(_sc(st.month_label(year, month)), "nop"))
     if (next_ym[0], next_ym[1]) <= (last_day.year, last_day.month):
-        nav.append(_btn("▶️", f"cal:{next_ym[0]:04d}{next_ym[1]:02d}", ButtonStyle.PRIMARY))
+        nav.append(_btn(SYM_NEXT, f"cal:{next_ym[0]:04d}{next_ym[1]:02d}", ButtonStyle.PRIMARY))
     rows.append(nav)
-    rows.append([_btn(name, "nop") for name in st.WEEKDAYS])
+    rows.append([_btn(_sc(name), "nop") for name in st.WEEKDAYS])
     for week in st.month_weeks(year, month):
         row = []
         for day_number in week:
@@ -760,11 +776,12 @@ def _daily_start(session: Dict[str, Any]) -> Optional[date]:
 
 def _daily_header(session: Dict[str, Any]) -> List[str]:
     if session.get("mode") == "retime":
-        lines = ["🕒 <b>" + _sc("Change Time") + f"</b> <code>#{session['target']}</code>"]
+        lines = [SYM_SUB + " <b>" + _sc("Change Time") + f"</b> <code>#{session['target']}</code>"]
         if session.get("current_daily"):
-            lines.append(f"Currently: every day at {_daily_label(tuple(session['current_daily']))}")
+            lines.append(_sc("Currently") + ": " + _sc("every day at")
+                         + f" {_daily_label(tuple(session['current_daily']))}")
         return lines
-    return ["🔁 <b>" + _sc("Daily Time") + "</b>"]
+    return [SYM_SUB + " <b>" + _sc("Daily Time") + "</b>"]
 
 
 def render_hours(session: Dict[str, Any], notice: Optional[str] = None) -> Tuple[str, InlineKeyboardMarkup]:
@@ -778,25 +795,25 @@ def render_hours(session: Dict[str, Any], notice: Optional[str] = None) -> Tuple
         lines += _daily_header(session)
         start = _daily_start(session)
         if start is not None:
-            lines.append(f"📅 <b>Start Date:</b> {st.fmt_day(start)}")
+            lines.append(f"<b>{_sc('Start Date')}:</b> {st.fmt_day(start)}")
         lines += [
             "",
-            "Tap the hour (IST) at which the post goes out <b>every day</b>, or send "
-            "the time as <code>hh:mm AM/PM</code> (e.g. <code>10:30 PM</code>).",
+            _sc("Tap the hour (IST) at which the post goes out <b>every day</b>, or send "
+            "the time as <code>hh:mm AM/PM</code> (e.g. <code>10:30 PM</code>)."),
         ]
     else:
         lines += [
-            "⏰ <b>" + _sc("Select Time") + "</b>",
-            f"📅 <b>Date:</b> {st.fmt_day(day)}",
+            SYM_SUB + " <b>" + _sc("Select Time") + "</b>",
+            f"<b>{_sc('Date')}:</b> {st.fmt_day(day)}",
             "",
-            "Tap the hour (IST), or send the time as <code>hh:mm AM/PM</code> "
-            "(e.g. <code>10:30 PM</code>).",
+            _sc("Tap the hour (IST), or send the time as <code>hh:mm AM/PM</code> "
+            "(e.g. <code>10:30 PM</code>)."),
         ]
     rows: List[List[InlineKeyboardButton]] = []
     row: List[InlineKeyboardButton] = []
     for hour in range(24):
         if daily or st.hour_is_open(day, hour, now):
-            row.append(_btn(st.fmt_hour(hour), f"hr:{hour:02d}"))
+            row.append(_btn(_sc(st.fmt_hour(hour).lower()), f"hr:{hour:02d}"))
         else:
             row.append(_btn("·", "nop"))
         if len(row) == 4:
@@ -816,21 +833,23 @@ def render_minutes(session: Dict[str, Any], notice: Optional[str] = None) -> Tup
         lines += [notice, ""]
     start = _daily_start(session) if daily else None
     if daily:
-        where = (f"🔁 <b>Every day</b> from {st.fmt_day(start)} · ⏰ <b>Hour:</b> {st.fmt_hour(hour)}"
-                 if start is not None else f"🔁 <b>Every day</b> · ⏰ <b>Hour:</b> {st.fmt_hour(hour)}")
+        where = (f"<b>{_sc('Every day')}</b> {_sc('from')} {st.fmt_day(start)} · "
+                 f"<b>{_sc('Hour')}:</b> {_sc(st.fmt_hour(hour).lower())}"
+                 if start is not None else
+                 f"<b>{_sc('Every day')}</b> · <b>{_sc('Hour')}:</b> {_sc(st.fmt_hour(hour).lower())}")
     else:
-        where = f"📅 <b>Date:</b> {st.fmt_day(day)} · ⏰ <b>Hour:</b> {st.fmt_hour(hour)}"
+        where = f"<b>{_sc('Date')}:</b> {st.fmt_day(day)} · <b>{_sc('Hour')}:</b> {_sc(st.fmt_hour(hour).lower())}"
     lines += [
-        "⏰ <b>" + _sc("Select Minutes") + "</b>",
+        SYM_SUB + " <b>" + _sc("Select Minutes") + "</b>",
         where,
         "",
-        "Tap the minutes, or send an exact time as <code>hh:mm AM/PM</code>.",
+        _sc("Tap the minutes, or send an exact time as <code>hh:mm AM/PM</code>."),
     ]
     rows: List[List[InlineKeyboardButton]] = []
     row: List[InlineKeyboardButton] = []
     for minute in range(0, 60, 5):
         if daily or st.minute_is_open(day, hour, minute, now):
-            row.append(_btn(st.fmt_hhmm(hour, minute), f"mn:{minute:02d}"))
+            row.append(_btn(_sc(st.fmt_hhmm(hour, minute).lower()), f"mn:{minute:02d}"))
         else:
             row.append(_btn("·", "nop"))
         if len(row) == 4:
@@ -848,20 +867,25 @@ def _first_run_note(start: date, hour: int, minute: int, first: int) -> Optional
         return None
     now = st.now_ts()
     if start == st.ist_today(now):
-        reason = ("has already passed" if planned <= now else "is less than a minute away")
-        return (f"ℹ️ Today's {_daily_label((hour, minute))} {reason}, so the first post will go "
-                f"out <b>tomorrow, {st.fmt_datetime(first)}</b>. The start date stays "
-                f"{st.fmt_day(start)}.")
-    return (f"ℹ️ {st.fmt_day(start)} at {_daily_label((hour, minute))} is no longer possible, so the "
-            f"first post will go out on <b>{st.fmt_datetime(first)}</b>. The start date stays "
-            f"{st.fmt_day(start)}.")
+        reason = (_sc("has already passed") if planned <= now
+                  else _sc("is less than a minute away"))
+        return (SYM_INFO + " " + _sc("Today's") + f" {_daily_label((hour, minute))} {reason}, "
+                + _sc("so the first post will go "
+                "out") + f" <b>{_sc('tomorrow')}, {st.fmt_datetime(first)}</b>. "
+                + _sc("The start date stays")
+                + f" {st.fmt_day(start)}.")
+    return (SYM_INFO + " " + f"{st.fmt_day(start)} {_sc('at')} {_daily_label((hour, minute))} "
+            + _sc("is no longer possible, so the "
+            "first post will go out on") + f" <b>{st.fmt_datetime(first)}</b>. "
+            + _sc("The start date stays")
+            + f" {st.fmt_day(start)}.")
 
 
 def _date_time_buttons(confirm_label: str) -> List[List[InlineKeyboardButton]]:
     return [
-        [_btn("✅ " + _sc(confirm_label), "ok", ButtonStyle.SUCCESS)],
-        [_btn("📅 " + _sc("Change Date"), "cd", ButtonStyle.PRIMARY),
-         _btn("🕒 " + _sc("Change Time"), "ct", ButtonStyle.PRIMARY)],
+        [_btn(SYM_ON + " " + _sc(confirm_label), "ok", ButtonStyle.SUCCESS)],
+        [_btn(_sc("Change Date"), "cd", ButtonStyle.PRIMARY),
+         _btn(_sc("Change Time"), "ct", ButtonStyle.PRIMARY)],
     ]
 
 
@@ -873,31 +897,33 @@ def render_confirm(session: Dict[str, Any], notice: Optional[str] = None) -> Tup
         lines += [notice, ""]
     if session.get("mode") == "retime":
         lines += [
-            "🕒 <b>" + _sc("Confirm New Time") + f"</b> <code>#{session['target']}</code>",
+            SYM_SUB + " <b>" + _sc("Confirm New Time") + f"</b> <code>#{session['target']}</code>",
             "",
-            f"📌 <b>Channel:</b> {channel}",
+            f"<b>{_sc('Channel')}:</b> {channel}",
         ]
         if session.get("start_date"):
-            lines.append(f"📅 <b>Start Date:</b> {st.fmt_day(date.fromisoformat(session['start_date']))}")
+            lines.append(f"<b>{_sc('Start Date')}:</b> {st.fmt_day(date.fromisoformat(session['start_date']))}")
         if session.get("current_daily"):
-            lines.append(f"⏰ <b>Old time:</b> every day at {_daily_label(tuple(session['current_daily']))}")
-        lines.append(f"⏰ <b>New time:</b> every day at {_daily_label(tuple(session['daily_time']))}")
-        lines.append("⏸ <b>Paused</b> — it restarts at the new time when you resume it."
-                     if session.get("target_paused") else f"⏭ <b>Next post:</b> {_when(ts)}")
+            lines.append(f"<b>{_sc('Old time')}:</b> {_sc('every day at')} "
+                         f"{_daily_label(tuple(session['current_daily']))}")
+        lines.append(f"<b>{_sc('New time')}:</b> {_sc('every day at')} "
+                     f"{_daily_label(tuple(session['daily_time']))}")
+        lines.append("<b>" + _sc("Paused") + "</b> — " + _sc("it restarts at the new time when you resume it.")
+                     if session.get("target_paused") else f"<b>{_sc('Next post')}:</b> {_when(ts)}")
         markup = InlineKeyboardMarkup([
-            [_btn("✅ " + _sc("Confirm New Time"), "ok", ButtonStyle.SUCCESS)],
-            [_btn("🕒 " + _sc("Change Time"), "ct", ButtonStyle.PRIMARY), _cancel_btn()],
+            [_btn(SYM_ON + " " + _sc("Confirm New Time"), "ok", ButtonStyle.SUCCESS)],
+            [_btn(_sc("Change Time"), "ct", ButtonStyle.PRIMARY), _cancel_btn()],
         ])
         return "\n".join(lines), markup
     if session.get("mode") == "reschedule":
         lines += [
-            "🕒 <b>" + _sc("Confirm Reschedule") + f"</b> <code>#{session['target']}</code>",
+            SYM_SUB + " <b>" + _sc("Confirm Reschedule") + f"</b> <code>#{session['target']}</code>",
             "",
-            f"📌 <b>Channel:</b> {channel}",
+            f"<b>{_sc('Channel')}:</b> {channel}",
         ]
         if session.get("current_at"):
-            lines.append(f"📅 <b>Old:</b> {_when(int(session['current_at']))}")
-        lines += [f"📅 <b>Date:</b> {st.fmt_date(ts)}", f"⏰ <b>Time:</b> {st.fmt_time(ts)}"]
+            lines.append(f"<b>{_sc('Old')}:</b> {_when(int(session['current_at']))}")
+        lines += [f"<b>{_sc('Date')}:</b> {st.fmt_date(ts)}", f"<b>{_sc('Time')}:</b> {st.fmt_time(ts)}"]
         markup = InlineKeyboardMarkup(_date_time_buttons("Confirm Reschedule") + [[_cancel_btn()]])
         return "\n".join(lines), markup
 
@@ -907,23 +933,23 @@ def render_confirm(session: Dict[str, Any], notice: Optional[str] = None) -> Tup
     start = _session_day(session) or st.to_ist(ts).date()
     hour, minute = tuple(session["daily_time"]) if daily else st.ist_hm(ts)
     lines += [
-        ("🔁 <b>" + _sc("Confirm Daily Schedule") + "</b>") if daily
-        else ("🗓 <b>" + _sc("Confirm Scheduled Post") + "</b>"),
+        (SYM_SUB + " <b>" + _sc("Confirm Daily Schedule") + "</b>") if daily
+        else (SYM_SUB + " <b>" + _sc("Confirm Scheduled Post") + "</b>"),
         "",
-        f"🗂 <b>Schedule Type:</b> {TYPE_LABELS[store.TYPE_DAILY if daily else store.TYPE_ONCE]}",
-        f"📌 <b>Channel:</b> {channel}",
-        f"📅 <b>Start Date:</b> {st.fmt_day(start)}",
-        f"⏰ <b>Time:</b> {_daily_label((hour, minute))}" + (" · every day" if daily else ""),
-        f"⏭ <b>Next Execution:</b> {st.fmt_datetime(ts)}",
-        f"📝 <b>Type:</b> {kind_label(draft)}",
-        f"✨ <b>Formatting:</b> {formatting_label(draft)}",
-        f"🛡 <b>Protection:</b> {protection_label(draft)}",
+        f"<b>{_sc('Schedule Type')}:</b> {TYPE_LABELS[store.TYPE_DAILY if daily else store.TYPE_ONCE]}",
+        f"<b>{_sc('Channel')}:</b> {channel}",
+        f"<b>{_sc('Start Date')}:</b> {st.fmt_day(start)}",
+        f"<b>{_sc('Time')}:</b> {_daily_label((hour, minute))}" + ((" · " + _sc("every day")) if daily else ""),
+        f"<b>{_sc('Next Execution')}:</b> {st.fmt_datetime(ts)}",
+        f"<b>{_sc('Type')}:</b> {kind_label(draft)}",
+        f"<b>{_sc('Formatting')}:</b> {formatting_label(draft)}",
+        f"<b>{_sc('Protection')}:</b> {protection_label(draft)}",
     ]
     note = _first_run_note(start, hour, minute, ts) if daily else None
     if note:
         lines += ["", note]
     markup = InlineKeyboardMarkup(_date_time_buttons("Confirm Schedule") + [
-        [_btn("✏️ " + _sc("Edit Message"), "cm", ButtonStyle.PRIMARY), _cancel_btn()],
+        [_btn(_sc("Edit Message"), "cm", ButtonStyle.PRIMARY), _cancel_btn()],
     ])
     return "\n".join(lines), markup
 
@@ -932,25 +958,25 @@ def render_scheduled(doc: Dict[str, Any]) -> Tuple[str, InlineKeyboardMarkup]:
     ts = int(doc["scheduled_at"])
     if store.is_daily(doc):
         text = (
-            "✅ <b>" + _sc("Daily Schedule Created") + "</b>\n\n"
-            f"🆔 <b>Schedule:</b> <code>#{int(doc['schedule_id'])}</code>\n"
-            f"📌 <b>Channel:</b> <code>{int(doc['channel_id'])}</code> · {_esc(doc.get('channel_title'))}\n"
-            f"🔁 <b>Repeats:</b> Every day at {_daily_label(doc)}\n"
-            f"📅 <b>Start Date:</b> {st.fmt_day(store.start_date_of(doc))}\n"
-            f"⏭ <b>Next Execution:</b> {st.fmt_datetime(ts)}"
+            SYM_ON + " <b>" + _sc("Daily Schedule Created") + "</b>\n\n"
+            f"<b>{_sc('Schedule')}:</b> <code>#{int(doc['schedule_id'])}</code>\n"
+            f"<b>{_sc('Channel')}:</b> <code>{int(doc['channel_id'])}</code> · {_esc(doc.get('channel_title'))}\n"
+            f"<b>{_sc('Repeats')}:</b> {_sc('Every day at')} {_daily_label(doc)}\n"
+            f"<b>{_sc('Start Date')}:</b> {st.fmt_day(store.start_date_of(doc))}\n"
+            f"<b>{_sc('Next Execution')}:</b> {st.fmt_datetime(ts)}"
         )
     else:
         text = (
-            "✅ <b>" + _sc("Post Scheduled") + "</b>\n\n"
-            f"🆔 <b>Schedule:</b> <code>#{int(doc['schedule_id'])}</code>\n"
-            f"📌 <b>Channel:</b> <code>{int(doc['channel_id'])}</code> · {_esc(doc.get('channel_title'))}\n"
-            f"📅 <b>Date:</b> {st.fmt_date(ts)}\n"
-            f"⏰ <b>Time:</b> {st.fmt_time(ts)}"
+            SYM_ON + " <b>" + _sc("Post Scheduled") + "</b>\n\n"
+            f"<b>{_sc('Schedule')}:</b> <code>#{int(doc['schedule_id'])}</code>\n"
+            f"<b>{_sc('Channel')}:</b> <code>{int(doc['channel_id'])}</code> · {_esc(doc.get('channel_title'))}\n"
+            f"<b>{_sc('Date')}:</b> {st.fmt_date(ts)}\n"
+            f"<b>{_sc('Time')}:</b> {st.fmt_time(ts)}"
         )
     markup = InlineKeyboardMarkup([
-        [_btn("📋 " + _sc("View Schedules"), f"ls:{int(doc['channel_id'])}:p:0", ButtonStyle.PRIMARY),
-         _btn("➕ " + _sc("Add Another"), f"new:{int(doc['channel_id'])}", ButtonStyle.SUCCESS)],
-        [_btn("❌ " + _sc("Close"), "x", ButtonStyle.DANGER)],
+        [_btn(SYM_LIST + " " + _sc("View Schedules"), f"ls:{int(doc['channel_id'])}:p:0", ButtonStyle.PRIMARY),
+         _btn(SYM_ADD + " " + _sc("Add Another"), f"new:{int(doc['channel_id'])}", ButtonStyle.SUCCESS)],
+        [_btn(SYM_OFF + " " + _sc("Close"), "x", ButtonStyle.DANGER)],
     ])
     return text, markup
 
@@ -960,29 +986,29 @@ def render_ask(doc: Dict[str, Any], action: str) -> Tuple[str, InlineKeyboardMar
     when = _when(int(doc["scheduled_at"]))
     if action == "delete" and store.is_daily(doc):
         text = (
-            "🗑 <b>" + _sc("Delete Daily Schedule") + f"</b> <code>#{sid}</code>?\n\n"
-            f"🔁 Every day at {_daily_label(doc)}\n"
-            f"💬 {_esc(preview_line(doc.get('content') or {}, 48))}\n\n"
-            "The schedule stops for good and is removed. Posts already published "
-            "stay in the channel. This can't be undone."
+            SYM_SUB + " <b>" + _sc("Delete Daily Schedule") + f"</b> <code>#{sid}</code>?\n\n"
+            + _sc("Every day at") + f" {_daily_label(doc)}\n"
+            f"{_esc(preview_line(doc.get('content') or {}, 48))}\n\n"
+            + _sc("The schedule stops for good and is removed. Posts already published "
+            "stay in the channel. This can't be undone.")
         )
-        yes = _btn("✅ " + _sc("Yes, Delete"), f"dy:{sid}", ButtonStyle.DANGER)
+        yes = _btn(SYM_ON + " " + _sc("Yes, Delete"), f"dy:{sid}", ButtonStyle.DANGER)
     elif action == "delete":
         text = (
-            "🗑 <b>" + _sc("Delete Post") + f"</b> <code>#{sid}</code>?\n\n"
-            f"📅 {when}\n💬 {_esc(preview_line(doc.get('content') or {}, 48))}\n\n"
-            "The schedule is removed for good. This can't be undone."
+            SYM_SUB + " <b>" + _sc("Delete Post") + f"</b> <code>#{sid}</code>?\n\n"
+            f"{when}\n{_esc(preview_line(doc.get('content') or {}, 48))}\n\n"
+            + _sc("The schedule is removed for good. This can't be undone.")
         )
-        yes = _btn("✅ " + _sc("Yes, Delete"), f"dy:{sid}", ButtonStyle.DANGER)
+        yes = _btn(SYM_ON + " " + _sc("Yes, Delete"), f"dy:{sid}", ButtonStyle.DANGER)
     else:
         text = (
-            "🚫 <b>" + _sc("Cancel Schedule") + f"</b> <code>#{sid}</code>?\n\n"
-            f"📅 {when}\n💬 {_esc(preview_line(doc.get('content') or {}, 48))}\n\n"
-            "The post will not be sent. It stays in 📜 History, where you can "
-            "reschedule or delete it."
+            SYM_SUB + " <b>" + _sc("Cancel Schedule") + f"</b> <code>#{sid}</code>?\n\n"
+            f"{when}\n{_esc(preview_line(doc.get('content') or {}, 48))}\n\n"
+            + _sc("The post will not be sent. It stays in History, where you can "
+            "reschedule or delete it.")
         )
-        yes = _btn("✅ " + _sc("Yes, Cancel It"), f"cy:{sid}", ButtonStyle.DANGER)
-    no = _btn("⬅️ " + _sc("No, Go Back"), f"it:{sid}:p:0", ButtonStyle.PRIMARY)
+        yes = _btn(SYM_ON + " " + _sc("Yes, Cancel It"), f"cy:{sid}", ButtonStyle.DANGER)
+    no = _btn(SYM_BACK + " " + _sc("No, Go Back"), f"it:{sid}:p:0", ButtonStyle.PRIMARY)
     return text, InlineKeyboardMarkup([[yes], [no]])
 
 
@@ -1069,7 +1095,7 @@ async def handle_input(message: Message) -> bool:
             await _on_typed_time(message, session)
         else:
             with suppress(Exception):
-                await message.reply_text("ℹ️ Use the buttons above, or send /Schedule to start again.")
+                await message.reply_text(SYM_INFO + " " + _sc("Use the buttons above, or send /Schedule to start again."))
     return True
 
 
@@ -1112,16 +1138,16 @@ async def _send_preview(chat_id: int, session: Dict[str, Any]):
         session["step"] = "compose"
         await app.send_message(
             chat_id,
-            "❌ <b>I couldn't build a preview of that post.</b>\n\n"
+            SYM_OFF + " <b>" + _sc("I couldn't build a preview of that post") + ".</b>\n\n"
             f"<code>{_esc(type(exc).__name__)}: {_esc(str(exc)[:300])}</code>\n\n"
-            "Send the post again (or a different one).",
+            + _sc("Send the post again (or a different one)."),
             reply_markup=render_compose(session)[1],
         )
         return
     wanted, kept = custom_emoji_delivery(draft, sent)
     text, markup = render_preview_controls(session, kept=kept, wanted=wanted)
     if warnings:
-        text += "\n" + "\n".join(f"⚠️ {_esc(w)}" for w in warnings)
+        text += "\n" + "\n".join(SYM_WARN + " " + _esc(w) for w in warnings)
     await app.send_message(chat_id, text, reply_markup=markup, link_preview_options=_NO_PREVIEW)
 
 
@@ -1131,8 +1157,9 @@ async def _on_compose_input(message: Message, session: Dict[str, Any]) -> None:
         if group_id not in session["albums"]:
             session["albums"].add(group_id)
             await message.reply_text(
-                "❌ <b>Albums can't be scheduled.</b>\n\nSend ONE photo, video, GIF, "
-                "document, audio or voice note (with an optional caption), or text."
+                SYM_OFF + " <b>" + _sc("Albums can't be scheduled") + ".</b>\n\n"
+                + _sc("Send ONE photo, video, GIF, "
+                "document, audio or voice note (with an optional caption), or text.")
             )
         return
     try:
@@ -1164,7 +1191,7 @@ async def _pick_daily(target: Any, session: Dict[str, Any], hour: int, minute: i
         doc = await store.get_schedule(int(session["target"]))
         if doc is None:
             _reset_wizard(session, "list")
-            text = "⚠️ That schedule no longer exists."
+            text = SYM_WARN + " " + _sc("That schedule no longer exists.")
             if is_query:
                 await _answer(query=target, text=text, alert=True)
             else:
@@ -1198,10 +1225,10 @@ async def _pick_time(target: Any, session: Dict[str, Any], hour: int, minute: in
         session["hour"] = hour
         if st.hour_is_open(day, hour):
             session["step"] = "minute"
-            rendered = render_minutes(session, f"❌ {error}")
+            rendered = render_minutes(session, SYM_OFF + " " + error)
         else:
             session["step"] = "hour"
-            rendered = render_hours(session, f"❌ {error}")
+            rendered = render_hours(session, SYM_OFF + " " + error)
         await (_edit(target, rendered) if is_query else _reply(target, rendered))
         return
     session.update({"hour": hour, "scheduled_at": ts, "step": "confirm"})
@@ -1216,11 +1243,12 @@ async def _on_typed_date(message: Message, session: Dict[str, Any]) -> None:
     day = st.parse_date(parts[0]) if parts else None
     if day is None:
         await _reply(message, render_calendar(
-            session, "❌ <b>Invalid date.</b> Send it as <code>DD-MM-YYYY</code>, e.g. <code>05-11-2026</code>."))
+            session, SYM_OFF + " <b>" + _sc("Invalid date") + ".</b> "
+            + _sc("Send it as <code>DD-MM-YYYY</code>, e.g. <code>05-11-2026</code>.")))
         return
     error = st.date_error(day)
     if error:
-        await _reply(message, render_calendar(session, f"❌ {error}"))
+        await _reply(message, render_calendar(session, SYM_OFF + " " + error))
         return
     known = _selected_time(session) if session.get("change_from") == "date" else None
     session.update({"day": day.isoformat(), "cal": (day.year, day.month)})
@@ -1228,11 +1256,12 @@ async def _on_typed_date(message: Message, session: Dict[str, Any]) -> None:
         parsed = st.parse_time(parts[1])
         if parsed is None:
             session["hour"] = None
-            await _show_hours(message, session, "❌ <b>Invalid time.</b> Send it as <code>hh:mm AM/PM</code>.")
+            await _show_hours(message, session, SYM_OFF + " <b>" + _sc("Invalid time") + ".</b> "
+                              + _sc("Send it as <code>hh:mm AM/PM</code>."))
             return
         await _pick_time(message, session, *parsed)
         return
-    if known is not None:  # 📅 Change Date: keep the time already chosen
+    if known is not None:  # Change Date: keep the time already chosen
         await _pick_time(message, session, *known)
         return
     session["hour"] = None
@@ -1243,7 +1272,8 @@ async def _on_typed_time(message: Message, session: Dict[str, Any]) -> None:
     parsed = st.parse_time(message.text or "")
     if parsed is None:
         rendered = (render_minutes if session.get("step") == "minute" else render_hours)(
-            session, "❌ <b>Invalid time.</b> Send it as <code>hh:mm AM/PM</code>, e.g. <code>10:30 PM</code>.")
+            session, SYM_OFF + " <b>" + _sc("Invalid time") + ".</b> "
+            + _sc("Send it as <code>hh:mm AM/PM</code>, e.g. <code>10:30 PM</code>."))
         await _reply(message, rendered)
         return
     await _pick_time(message, session, *parsed)
@@ -1267,12 +1297,12 @@ async def schedule_callbacks(_, query: CallbackQuery):
         try:
             handler = _ACTIONS.get(action)
             if handler is None:
-                await query.answer("Unknown option.", show_alert=True)
+                await query.answer(_sc("Unknown option."), show_alert=True)
                 return
             await handler(query, args)
         except (ValueError, IndexError):
             with suppress(Exception):
-                await query.answer("Invalid option.", show_alert=True)
+                await query.answer(_sc("Invalid option."), show_alert=True)
 
 
 async def _answer(query: CallbackQuery, text: Optional[str] = None, alert: bool = False) -> None:
@@ -1396,7 +1426,7 @@ async def _act_abort(query: CallbackQuery, args: List[str]) -> None:
     await _answer(query, "Cancelled")
     await _edit(query, await render_list(
         session["channel_id"], session["channel_title"],
-        notice="❌ <b>Cancelled</b> — nothing was saved."))
+        notice=SYM_OFF + " <b>" + _sc("Cancelled") + "</b> — " + _sc("nothing was saved.")))
 
 
 async def _act_list(query: CallbackQuery, args: List[str]) -> None:
@@ -1430,11 +1460,12 @@ async def _act_preview_post(query: CallbackQuery, args: List[str]) -> None:
         await send_content(app, chat_id, doc.get("content") or {}, context={"feature": "schedule", "step": "preview"})
     except Exception as exc:
         await app.send_message(
-            chat_id, "❌ <b>I couldn't build a preview of that post.</b>\n\n"
+            chat_id, SYM_OFF + " <b>" + _sc("I couldn't build a preview of that post") + ".</b>\n\n"
             f"<code>{_esc(type(exc).__name__)}: {_esc(str(exc)[:300])}</code>")
         return
     await app.send_message(
-        chat_id, f"👁 <b>{_sc('Preview')}</b> ☝️ — post <code>#{int(doc['schedule_id'])}</code> "
+        chat_id, SYM_SUB + f" <b>{_sc('Preview')}</b> — {_sc('post')} "
+        f"<code>#{int(doc['schedule_id'])}</code> "
         f"({_when(int(doc['scheduled_at']))}).")
 
 
@@ -1508,7 +1539,7 @@ async def _act_next(query: CallbackQuery, args: List[str]) -> None:
         await _save_edit(query, session)
         return
     await _answer(query)
-    session["step"] = "date"  # 📅 date first (a daily schedule's start date), then 🕒 time
+    session["step"] = "date"  # date first (a daily schedule's start date), then the time
     await _edit(query, render_calendar(session))
 
 
@@ -1527,10 +1558,11 @@ async def _save_edit(query: CallbackQuery, session: Dict[str, Any]) -> None:
         current = await store.get_schedule(sid)
         await _answer(query, "Not saved — the post is being sent or was already sent.", alert=True)
         if current:
-            await _edit(query, render_item(current, notice="⚠️ <b>Not saved</b> — this post is being sent or was already sent."))
+            await _edit(query, render_item(current, notice=SYM_WARN + " <b>" + _sc("Not saved")
+                        + "</b> — " + _sc("this post is being sent or was already sent.")))
         return
     await _answer(query, "Saved")
-    await _edit(query, render_item(doc, notice="✅ <b>Changes saved.</b>"))
+    await _edit(query, render_item(doc, notice=SYM_ON + " <b>" + _sc("Changes saved") + ".</b>"))
     log.info("schedule #%s: content edited by %s", sid, query.from_user.id)
     with suppress(Exception):
         await log_schedule_change(doc["channel_id"], doc.get("channel_title"), query.from_user,
@@ -1570,12 +1602,12 @@ async def _act_day(query: CallbackQuery, args: List[str]) -> None:
     error = st.date_error(day)
     if error:
         await _answer(query, error, alert=True)
-        await _edit(query, render_calendar(session, f"❌ {error}"))
+        await _edit(query, render_calendar(session, SYM_OFF + " " + error))
         return
     known = _selected_time(session) if session.get("change_from") == "date" else None
     session.update({"day": day.isoformat(), "cal": (day.year, day.month)})
     await _answer(query)
-    if known is not None:  # 📅 Change Date: keep the time already chosen
+    if known is not None:  # Change Date: keep the time already chosen
         await _pick_time(query, session, *known)
         return
     session["hour"] = None
@@ -1591,7 +1623,7 @@ async def _act_hour(query: CallbackQuery, args: List[str]) -> None:
         raise ValueError(hour)
     if not _is_daily_wizard(session) and not st.hour_is_open(_session_day(session), hour):
         await _answer(query, "That time is in the past.", alert=True)
-        await _edit(query, render_hours(session, "❌ That time is in the past."))
+        await _edit(query, render_hours(session, SYM_OFF + " " + _sc("That time is in the past.")))
         return
     session.update({"hour": hour, "step": "minute"})
     await _answer(query)
@@ -1705,10 +1737,11 @@ async def _act_confirm(query: CallbackQuery, args: List[str]) -> None:
         await _answer(query, error, alert=True)
         if day is None or st.date_error(day):
             session["step"] = "date"
-            await _edit(query, render_calendar(session, f"❌ {error} Pick a new date and time."))
+            await _edit(query, render_calendar(session, SYM_OFF + " " + error + " "
+                        + _sc("Pick a new date and time.")))
         else:
             session["step"] = "hour"
-            await _edit(query, render_hours(session, f"❌ {error} Pick a new time."))
+            await _edit(query, render_hours(session, SYM_OFF + " " + error + " " + _sc("Pick a new time.")))
         return
     if session.get("mode") == "reschedule":
         await _confirm_reschedule(query, session, ts)
@@ -1719,9 +1752,10 @@ async def _act_confirm(query: CallbackQuery, args: List[str]) -> None:
     if twin is not None:
         await _answer(query, "An identical post is already scheduled for that time.", alert=True)
         await _edit(query, render_confirm(
-            session, f"⚠️ <b>Not scheduled</b> — this exact post is already scheduled for "
-                     f"{_when(ts)} (<code>#{int(twin['schedule_id'])}</code>). Change the time "
-                     "or cancel."))
+            session, SYM_WARN + " <b>" + _sc("Not scheduled") + "</b> — "
+            + _sc("this exact post is already scheduled for ")
+            + f"{_when(ts)} (<code>#{int(twin['schedule_id'])}</code>). "
+            + _sc("Change the time or cancel.")))
         return
     try:
         doc = await store.create_schedule(
@@ -1760,8 +1794,9 @@ async def _confirm_daily(query: CallbackQuery, session: Dict[str, Any], channel_
         _snapshot(session)
         await _answer(query, "The first post time changed — please check it and confirm again.", alert=True)
         await _edit(query, render_confirm(
-            session, f"⚠️ <b>Please check again</b> — while this screen was open, the first post "
-                     f"moved to {st.fmt_datetime(first)}."))
+            session, SYM_WARN + " <b>" + _sc("Please check again") + "</b> — "
+            + _sc("while this screen was open, the first post ")
+            + _sc("moved to ") + f"{st.fmt_datetime(first)}."))
         return
     draft = session["draft"]
     digest = content_hash(draft)
@@ -1769,9 +1804,10 @@ async def _confirm_daily(query: CallbackQuery, session: Dict[str, Any], channel_
     if twin is not None:
         await _answer(query, "An identical daily schedule already exists.", alert=True)
         await _edit(query, render_confirm(
-            session, f"⚠️ <b>Not scheduled</b> — this exact post is already scheduled every day "
-                     f"at {_daily_label((hour, minute))} (<code>#{int(twin['schedule_id'])}</code>). "
-                     "Change the time or cancel."))
+            session, SYM_WARN + " <b>" + _sc("Not scheduled") + "</b> — "
+            + _sc("this exact post is already scheduled every day ")
+            + _sc("at") + f" {_daily_label((hour, minute))} (<code>#{int(twin['schedule_id'])}</code>). "
+            + _sc("Change the time or cancel.")))
         return
     try:
         doc = await store.create_schedule(
@@ -1823,9 +1859,9 @@ async def _confirm_retime(query: CallbackQuery, session: Dict[str, Any]) -> None
         return
     label = _daily_label((hour, minute))
     if updated.get("status") == store.STATUS_PAUSED:
-        notice = f"🕒 <b>Time changed</b> — every day at {label}. It restarts at that time when you resume it."
+        notice = SYM_ON + f" <b>{_sc('Time changed')}</b> — {_sc('every day at')} {label}. " + _sc("It restarts at that time when you resume it.")
     else:
-        notice = f"🕒 <b>Time changed</b> — every day at {label}; next post {_when(int(updated['scheduled_at']))}."
+        notice = SYM_ON + f" <b>{_sc('Time changed')}</b> — {_sc('every day at')} {label}; " + _sc("next post") + f" {_when(int(updated['scheduled_at']))}."
         wake_worker()
     await _answer(query, "Time changed")
     await _edit(query, render_item(updated, notice=notice))
@@ -1844,10 +1880,11 @@ async def _confirm_reschedule(query: CallbackQuery, session: Dict[str, Any], ts:
         current = await store.get_schedule(sid)
         await _answer(query, "Not rescheduled — the post is being sent or was already sent.", alert=True)
         if current:
-            await _edit(query, render_item(current, notice="⚠️ <b>Not rescheduled</b> — this post is being sent or was already sent."))
+            await _edit(query, render_item(current, notice=SYM_WARN + " <b>" + _sc("Not rescheduled")
+                        + "</b> — " + _sc("this post is being sent or was already sent.")))
         return
     await _answer(query, "Rescheduled")
-    await _edit(query, render_item(doc, notice=f"✅ <b>Rescheduled</b> to {_when(ts)}."))
+    await _edit(query, render_item(doc, notice=SYM_ON + f" <b>{_sc('Rescheduled')}</b> {_sc('to')} {_when(ts)}."))
     wake_worker()
     log.info("schedule #%s: rescheduled to %s by %s", sid, _when(ts), query.from_user.id)
     with suppress(Exception):
@@ -1932,7 +1969,7 @@ async def _destructive(query: CallbackQuery, args: List[str], action: str) -> No
             return
         await _answer(query, "Deleted")
         await _edit(query, await render_list(channel_id, session["channel_title"],
-                                             notice=f"🗑 <b>Post <code>#{sid}</code> deleted.</b>"))
+                                             notice=SYM_REMOVE + f" <b>{_sc('Post')} <code>#{sid}</code> {_sc('deleted')}.</b>"))
         log_action = "DELETED"
     else:
         updated = await store.cancel_schedule(sid, query.from_user.id)
@@ -1943,7 +1980,8 @@ async def _destructive(query: CallbackQuery, args: List[str], action: str) -> No
                 await _edit(query, render_item(current))
             return
         await _answer(query, "Cancelled")
-        await _edit(query, render_item(updated, notice="🚫 <b>Schedule cancelled</b> — the post will not be sent."))
+        await _edit(query, render_item(updated, notice=SYM_OFF + " <b>" + _sc("Schedule cancelled")
+                    + "</b> — " + _sc("the post will not be sent.")))
         log_action = "CANCELLED"
     log.info("schedule #%s: %s by %s", sid, log_action.lower(), query.from_user.id)
     with suppress(Exception):
@@ -1985,7 +2023,8 @@ async def _act_pause(query: CallbackQuery, args: List[str]) -> None:
             await _edit(query, render_item(current))
         return
     await _answer(query, "Paused")
-    await _edit(query, render_item(updated, notice="⏸ <b>Paused</b> — nothing is posted until you resume it."))
+    await _edit(query, render_item(updated, notice=SYM_PROGRESS + " <b>" + _sc("Paused")
+                + "</b> — " + _sc("nothing is posted until you resume it.")))
     log.info("schedule #%s: daily schedule paused by %s", sid, query.from_user.id)
     with suppress(Exception):
         await log_schedule_change(channel_id, doc.get("channel_title"), query.from_user, "PAUSED",
@@ -2018,7 +2057,7 @@ async def _act_resume(query: CallbackQuery, args: List[str]) -> None:
             await _edit(query, render_item(current))
         return
     await _answer(query, "Resumed")
-    await _edit(query, render_item(updated, notice=f"▶️ <b>Resumed</b> — next post {_when(first)}."))
+    await _edit(query, render_item(updated, notice=SYM_ON + f" <b>{_sc('Resumed')}</b> — {_sc('next post')} {_when(first)}."))
     wake_worker()
     log.info("schedule #%s: daily schedule resumed by %s; next post %s", sid, query.from_user.id, _when(first))
     with suppress(Exception):
@@ -2065,29 +2104,29 @@ async def _notify(doc: Dict[str, Any], text: str) -> None:
 def _summary(doc: Dict[str, Any], occurrence: Optional[int] = None) -> str:
     when = int(occurrence if occurrence is not None else doc["scheduled_at"])
     lines = [
-        f"🆔 <b>Schedule:</b> <code>#{int(doc['schedule_id'])}</code>",
-        f"📌 <b>Channel:</b> {_esc(doc.get('channel_title') or doc['channel_id'])}",
+        f"<b>{_sc('Schedule')}:</b> <code>#{int(doc['schedule_id'])}</code>",
+        f"<b>{_sc('Channel')}:</b> {_esc(doc.get('channel_title') or doc['channel_id'])}",
     ]
     if store.is_daily(doc):
-        lines.append(f"🔁 <b>Repeats:</b> Every day at {_daily_label(doc)}")
-    lines += [f"📅 <b>Date:</b> {st.fmt_date(when)}", f"⏰ <b>Time:</b> {st.fmt_time(when)}"]
+        lines.append(f"<b>{_sc('Repeats')}:</b> {_sc('Every day at')} {_daily_label(doc)}")
+    lines += [f"<b>{_sc('Date')}:</b> {st.fmt_date(when)}", f"<b>{_sc('Time')}:</b> {st.fmt_time(when)}"]
     return "\n".join(lines)
 
 
 async def _report_failure(doc: Dict[str, Any], code: str, message: str, uncertain: bool, *,
                           occurrence: Optional[int] = None, next_run: Optional[int] = None) -> None:
     if store.is_daily(doc):
-        title = "🔴 <b>" + _sc("Daily Post Failed") + "</b>"
-        advice = ("Check the channel — Telegram may have published it. " if uncertain else "")
-        advice += ("It is not retried (that could post it twice). The daily schedule stays "
-                   f"active — next post: {_when(next_run)}." if next_run else
-                   "The daily schedule stays active.")
+        title = SYM_OFF + " <b>" + _sc("Daily Post Failed") + "</b>"
+        advice = (_sc("Check the channel — Telegram may have published it. ") if uncertain else "")
+        advice += (_sc("It is not retried (that could post it twice). The daily schedule stays "
+                   "active — next post: ") + f"{_when(next_run)}." if next_run else
+                   _sc("The daily schedule stays active."))
     else:
-        title = "🔴 <b>" + _sc("Scheduled Post Failed") + "</b>"
-        advice = ("Check the channel before rescheduling — the post may already be there."
-                  if uncertain else "Open /Schedule to edit or reschedule it.")
+        title = SYM_OFF + " <b>" + _sc("Scheduled Post Failed") + "</b>"
+        advice = (_sc("Check the channel before rescheduling — the post may already be there.")
+                  if uncertain else _sc("Open /Schedule to edit or reschedule it."))
     await _notify(doc, f"{title}\n\n{_summary(doc, occurrence)}"
-                  f"\n\n⚠️ <code>{_esc(code)}</code> — {_esc(message)}\n\n{advice}")
+                  f"\n\n{SYM_WARN} <code>{_esc(code)}</code> — {_esc(message)}\n\n{advice}")
     with suppress(Exception):
         await log_schedule_change(doc["channel_id"], doc.get("channel_title"), None, "FAILED",
                                   schedule_id=int(doc["schedule_id"]),
@@ -2130,7 +2169,7 @@ async def _attempt_send(doc: Dict[str, Any]) -> Dict[str, Any]:
         message = str(getattr(exc, "MESSAGE", None) or exc)
         if any(key in code for key in _EMOJI_ERROR_KEYS) and entity_counts(content)[1]:
             message += (" (The post contains Premium custom emoji: in channels Telegram only "
-                        "allows them from bots that own a Fragment username — try 📋 Plain "
+                        "allows them from bots that own a Fragment username — try Plain "
                         "Text or remove them.)")
         return {"code": code, "message": message, "uncertain": False}
     except Exception as exc:  # network trouble or a bug: the outcome is unknown
@@ -2172,9 +2211,10 @@ async def _deliver_once(doc: Dict[str, Any], token: str, now: int) -> str:
         await store.mark_missed(doc, token, now=now)
         log.warning("schedule #%s: missed (found %s min late) — not sent (SCHEDULE_MISSED_POLICY=skip)",
                     sid, late // 60)
-        await _notify(doc, "⌛ <b>" + _sc("Scheduled Post Missed") + "</b>\n\n" + _summary(doc)
-                      + f"\n\nThe bot was offline at that time (found {late // 60} min late), "
-                      "so — as configured — the post was not sent. Open /Schedule to reschedule it.")
+        await _notify(doc, SYM_OFF + " <b>" + _sc("Scheduled Post Missed") + "</b>\n\n" + _summary(doc)
+                      + "\n\n" + _sc("The bot was offline at that time (found ") + f"{late // 60} "
+                      + _sc("min late), "
+                      "so — as configured — the post was not sent. Open /Schedule to reschedule it."))
         with suppress(Exception):
             await log_schedule_change(channel_id, doc.get("channel_title"), None, "MISSED",
                                       schedule_id=sid, when=_when(int(doc["scheduled_at"])),
@@ -2197,11 +2237,11 @@ async def _deliver_once(doc: Dict[str, Any], token: str, now: int) -> str:
         log.info("schedule #%s published to %s (message %s)", sid, channel_id, message_id)
         link = _post_link(channel_id, getattr(getattr(outcome["sent"], "chat", None), "username", None),
                           message_id)
-        note = (f"\n\n⏱ Sent {late // 60} min late — the bot was offline at the scheduled time."
+        note = ("\n\n" + _sc("Sent") + f" {late // 60} " + _sc("min late — the bot was offline at the scheduled time.")
                 if late >= missed_grace_seconds() else "")
-        note += "".join(f"\n⚠️ {_esc(w)}" for w in warnings)
-        await _notify(doc, "✅ <b>" + _sc("Scheduled Post Sent") + "</b>\n\n" + _summary(doc)
-                      + (f"\n🔗 {link}" if link and isinstance(link, str) else "") + note)
+        note += "".join("\n" + SYM_WARN + " " + _esc(w) for w in warnings)
+        await _notify(doc, SYM_ON + " <b>" + _sc("Scheduled Post Sent") + "</b>\n\n" + _summary(doc)
+                      + (f"\n{link}" if link and isinstance(link, str) else "") + note)
         with suppress(Exception):
             await log_schedule_change(channel_id, doc.get("channel_title"), None, "SENT",
                                       schedule_id=sid, when=_when(int(doc["scheduled_at"])),
@@ -2244,9 +2284,11 @@ async def _deliver_daily(doc: Dict[str, Any], token: str, now: int) -> str:
                                   skip={"occurrence": occurrence, "at": int(now), "late_by": late})
         log.warning("daily schedule #%s: missed %s (found %s min late) — skipped; next post %s",
                     sid, _when(occurrence), late // 60, _when(nxt))
-        await _notify(doc, "⌛ <b>" + _sc("Daily Post Skipped") + "</b>\n\n" + _summary(doc, occurrence)
-                      + f"\n\nThe bot was offline at that time (found {late // 60} min late), so this "
-                      f"day's post was skipped. The schedule continues — next post: {_when(nxt)}.")
+        await _notify(doc, SYM_OFF + " <b>" + _sc("Daily Post Skipped") + "</b>\n\n" + _summary(doc, occurrence)
+                      + "\n\n" + _sc("The bot was offline at that time (found ") + f"{late // 60} "
+                      + _sc("min late), so this "
+                      "day's post was skipped. The schedule continues — next post: ")
+                      + f"{_when(nxt)}.")
         with suppress(Exception):
             await log_schedule_change(channel_id, doc.get("channel_title"), None, "SKIPPED",
                                       schedule_id=sid, when=_when(occurrence),

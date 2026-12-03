@@ -11,7 +11,7 @@ immediately and the bot's reply auto-deletes after 120 seconds.
 
 /setforward in the bot's PRIVATE chat -> the management wizard (same shape
 as /setlink and /setanonymous): enter the Channel ID, see the current
-status, choose 🟢 ENABLE / 🔴 DISABLE / ❌ CANCEL. The wizard verifies that
+status, choose ENABLE / DISABLE / CANCEL. The wizard verifies that
 the user is an admin of the target channel (utils/permissions.
 verify_channel_admin — re-verified on every button press) and that the bot
 can delete there. The bot owner bypasses the channel-admin check; SUDOers
@@ -70,6 +70,21 @@ from SWAGGYMUSIC.utils.channel_resolution import (
     CHANNEL_INPUT_PROMPT,
     ChannelResolutionError,
     resolve_channel_input,
+)
+from SWAGGYMUSIC.utils.text_style import (
+    BTN_BACK,
+    BTN_CANCEL,
+    BTN_DISABLE,
+    BTN_ENABLE,
+    LBL_CHANNEL,
+    LBL_CHANNEL_ID,
+    LBL_DISABLED,
+    LBL_ENABLED,
+    LBL_STATUS,
+    SYM_OFF,
+    SYM_ON,
+    SYM_WARN,
+    small_caps,
 )
 
 log = LOGGER(__name__)
@@ -178,30 +193,30 @@ def _delete_after(message: Message, delay: int) -> None:
 def _menu(channel_id: int):
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("🟢 ENABLE", callback_data=f"{PREFIX}:enable:{channel_id}", style=ButtonStyle.SUCCESS),
-            InlineKeyboardButton("🔴 DISABLE", callback_data=f"{PREFIX}:disable:{channel_id}", style=ButtonStyle.DANGER),
+            InlineKeyboardButton(BTN_ENABLE, callback_data=f"{PREFIX}:enable:{channel_id}", style=ButtonStyle.SUCCESS),
+            InlineKeyboardButton(BTN_DISABLE, callback_data=f"{PREFIX}:disable:{channel_id}", style=ButtonStyle.DANGER),
         ],
         [
-            InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+            InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)],
+            InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)],
     ])
 
 
 def _cancel_menu():
-    return InlineKeyboardMarkup([[InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)]])
+    return InlineKeyboardMarkup([[InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)]])
 
 
 def _back_menu(channel_id: int):
-    """A single ⬅️ BACK row — reopens the status menu without re-asking."""
+    """A single BACK row — reopens the status menu without re-asking."""
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:status:{channel_id}",
+        InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:status:{channel_id}",
                              style=ButtonStyle.PRIMARY),
     ]])
 
 
 async def _render_status(query: CallbackQuery, channel_id: int) -> None:
-    """Re-render the status menu (the ⬅️ BACK target of the results).
+    """Re-render the status menu (the BACK target of the results).
 
     The selected channel and the wizard session are PRESERVED — the
     command is not restarted and the channel is not asked for again.
@@ -212,25 +227,26 @@ async def _render_status(query: CallbackQuery, channel_id: int) -> None:
         session["step"] = "action"
     current = await settings_db.find_one({"chat_id": channel_id})
     enabled = bool(current and current.get("forward_filter_enabled"))
-    state = "ON 🟢" if enabled else "OFF 🔴"
+    state = LBL_ENABLED if enabled else LBL_DISABLED
     chat = None
     with suppress(Exception):
         chat = await app.get_chat(channel_id)
     title = getattr(chat, "title", None) or "Channel"
     await query.message.edit_text(
-        f"📌 <b>Channel:</b> {title}\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
-        f"↪️ <b>Current status:</b> {state}"
-        + "\n\nChoose an action:",
+        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
+        f"<b>{LBL_STATUS}:</b> {state}"
+        + "\n\n" + small_caps("Choose an action") + ":",
         reply_markup=_menu(channel_id),
     )
 
 
 _ENABLED_TEXT = (
-    "🚫 <b>Deleted:</b> every forwarded post — text, photos, videos, "
+    SYM_OFF + " <b>" + small_caps("Deleted") + ":</b> "
+    + small_caps("every forwarded post — text, photos, videos, "
     "documents and any other media — forwarded from users, hidden "
-    "accounts, groups or channels. A forwarded album goes whole.\n\n"
-    "✅ <b>Kept:</b> normal posts that are not forwarded."
+    "accounts, groups or channels. A forwarded album goes whole.") + "\n\n"
+    + SYM_ON + " <b>" + small_caps("Kept") + ":</b> " + small_caps("normal posts that are not forwarded.")
 )
 
 
@@ -256,33 +272,33 @@ async def setforward_callback(_, query: CallbackQuery):
         SESSIONS.pop(user_id, None)
         await query.answer("Cancelled")
         with suppress(Exception):
-            await query.message.edit_text("❌ Configuration cancelled.")
+            await query.message.edit_text(SYM_OFF + " " + small_caps("Configuration cancelled."))
         return
 
     parts = data.split(":")
     if len(parts) != 3 or parts[1] not in {"enable", "disable", "back", "status"}:
-        return await query.answer("Invalid option.", show_alert=True)
+        return await query.answer(small_caps("Invalid option."), show_alert=True)
     try:
         channel_id = int(parts[2])
     except ValueError:
-        return await query.answer("Invalid Channel ID.", show_alert=True)
+        return await query.answer(small_caps("Invalid Channel ID."), show_alert=True)
 
     session = SESSIONS.get(user_id)
     if not session or session.get("channel_id") != channel_id:
-        return await query.answer("Setup expired. Use /setforward again.", show_alert=True)
+        return await query.answer(small_caps("Setup expired. Use") + " /setforward " + small_caps("again."), show_alert=True)
 
     # Never trust the UI: the admin right is re-verified on every press
     # (it may have been revoked, or the callback_data may be crafted).
     ok, reason = await verify_channel_admin(channel_id, user_id)
     if not ok:
         SESSIONS.pop(user_id, None)
-        await query.answer("You cannot manage this channel.", show_alert=True)
+        await query.answer(small_caps("You cannot manage this channel."), show_alert=True)
         with suppress(Exception):
             await query.message.edit_text(reason)
         return
 
 
-    # ⬅️ BACK navigation — never a cancel: Back returns to the previous
+    # BACK navigation — never a cancel: Back returns to the previous
     # step (the channel-selection prompt) and keeps the wizard alive;
     # "status" reopens the menu. Neither clears valid wizard state.
     if parts[1] in {"back", "status"}:
@@ -310,20 +326,20 @@ async def setforward_callback(_, query: CallbackQuery):
         with suppress(Exception):
             if enabled:
                 await query.message.edit_text(
-                    f"↪️ <b>FORWARD POST REMOVER ENABLED 🟢</b>\n\n"
-                    f"📌 <b>Channel:</b> {title}\n"
-                    f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                    SYM_ON + " <b>" + small_caps("Forward Post Remover Enabled") + "</b>\n\n"
+                    f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                    f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                     + _ENABLED_TEXT + "\n\n"
-                    + "<i>Forwarded posts are deleted automatically; service "
-                      "messages are never touched.</i>"
+                    + "<i>" + small_caps("Forwarded posts are deleted automatically; service "
+                      "messages are never touched.") + "</i>"
                 )
             else:
                 await query.message.edit_text(
-                    f"↪️ <b>FORWARD POST REMOVER DISABLED 🔴</b>\n\n"
-                    f"📌 <b>Channel:</b> {title}\n"
-                    f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
-                    "The remover is now turned off — forwarded posts are no "
-                    "longer deleted."
+                    SYM_OFF + " <b>" + small_caps("Forward Post Remover Disabled") + "</b>\n\n"
+                    f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                    f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
+                    + small_caps("The remover is now turned off — forwarded posts are no "
+                    "longer deleted.")
                 )
         if status != "NO_CHANGE":
             with suppress(Exception):
@@ -331,11 +347,11 @@ async def setforward_callback(_, query: CallbackQuery):
                     chat, query.from_user, "ENABLED" if enabled else "DISABLED",
                     source="PRIVATE CHAT",
                 )
-        # Keep the wizard alive so ⬅️ BACK can reopen the menu.
+        # Keep the wizard alive so BACK can reopen the menu.
         SESSIONS[user_id] = {"step": "action", "channel_id": channel_id}
     except Exception as exc:
         log.warning("setforward update failed for %s: %s", channel_id, exc)
-        await query.answer("Could not update settings. Check bot permissions.", show_alert=True)
+        await query.answer(small_caps("Could not update settings. Check bot permissions."), show_alert=True)
 
 
 @app.on_message(
@@ -373,16 +389,16 @@ async def setforward_channel_input(_, message: Message):
         {"chat_id": channel_id}, {"forward_filter_enabled": 1},
     )
     enabled = bool(current and current.get("forward_filter_enabled"))
-    state = "ON 🟢" if enabled else "OFF 🔴"
+    state = LBL_ENABLED if enabled else LBL_DISABLED
     chat = None
     with suppress(Exception):
         chat = await app.get_chat(channel_id)
     title = _format_channel_title(chat)
     await message.reply_text(
-        f"📌 <b>Channel:</b> {title}\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
-        f"↪️ <b>Current status:</b> {state}"
-        "\n\nChoose an action:",
+        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
+        f"<b>{LBL_STATUS}:</b> {state}"
+        "\n\n" + small_caps("Choose an action") + ":",
         reply_markup=_menu(channel_id),
     )
 

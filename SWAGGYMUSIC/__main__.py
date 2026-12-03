@@ -105,7 +105,7 @@ async def init():
     await app.stop()
 
     LOGGER("SWAGGYMUSIC").info(
-        "Stopping 𝚮հҽ 𝚨Łꪮⲛ𝛆 🚩𝗧ε᧘‌ᴍ Bot..."
+        "Stopping 𝚮հҽ 𝚨Łꪮⲛ𝛆 𝗧ε᧘‌ᴍ Bot..."
     )
 
 

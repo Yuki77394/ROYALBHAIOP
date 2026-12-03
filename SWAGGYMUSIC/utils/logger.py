@@ -110,7 +110,19 @@ import config
 from pyrogram.errors import FloodWait, RPCError
 
 from SWAGGYMUSIC.logging import LOGGER
-from SWAGGYMUSIC.utils.text_style import small_caps as _sc
+from SWAGGYMUSIC.utils.text_style import (
+    SYM_ADD,
+    SYM_CONFIG,
+    SYM_LIST,
+    SYM_OFF,
+    SYM_ON,
+    SYM_PROGRESS,
+    SYM_REMOVE,
+    SYM_SECTION,
+    SYM_SUB,
+    SYM_WARN,
+    small_caps as _sc,
+)
 
 log = LOGGER("SWAGGYMUSIC.logger")
 
@@ -176,9 +188,9 @@ _REASON_LABELS = {
 
 # Status lines per deletion-log kind (static logger vocabulary → small-caps).
 _KIND_HEADERS = {
-    "deleted": "🗑️ <b>" + _sc("Post Deleted In Channel") + "</b>",
-    "pending_retry": "⏳ <b>" + _sc("Post Deletion Pending — Retry Queued") + "</b>",
-    "failed": "⚠️ <b>" + _sc("Post Deletion Failed") + "</b>",
+    "deleted": SYM_REMOVE + " <b>" + _sc("Post Deleted In Channel") + "</b>",
+    "pending_retry": SYM_PROGRESS + " <b>" + _sc("Post Deletion Pending — Retry Queued") + "</b>",
+    "failed": SYM_WARN + " <b>" + _sc("Post Deletion Failed") + "</b>",
 }
 _KIND_STATUS = {
     "deleted": "DELETED",
@@ -268,13 +280,13 @@ def alert_event_tag(event_key: str) -> str:
 def append_event_tag(text: str, tag: str, *, max_len: int = MAX_LOG_TEXT) -> str:
     """Append the compact event-key line to a log text.
 
-    The line ``🧾 <code>EK:<tag></code>`` is metadata-safe: plain ASCII
+    The line with the ``<code>EK:<tag></code>`` tag is metadata-safe: plain ASCII
     inside a code span, HTML-clean, visually subordinate, and readable
     in Telegram clients after any restart.  The base text is truncated
     FIRST so the tag line always survives inside ``max_len`` (a
     truncated-off tag would defeat the log's identification).
     """
-    line = f"\n\n🧾 <code>{EVENT_TAG_PREFIX}{tag}</code>"
+    line = SYM_PROGRESS + f"\n\n<code>{EVENT_TAG_PREFIX}{tag}</code>"
     room = max_len - len(line)
     if room < 0:
         room = 0
@@ -1009,11 +1021,11 @@ async def log_bot_started(app_client) -> bool:
         name, username, bot_id = "Bot", None, 0
 
     text = (
-        "🚀 <b>" + _sc("Bot Started") + "</b>\n\n"
-        f"🤖 <b>{_sc('Bot')}:</b> {_escape(name)}\n"
-        f"🆔 <b>{_sc('Bot ID')}:</b> <code>{bot_id}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {'@' + username if username else 'Not Available'}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        SYM_SECTION + " <b>" + _sc("Bot Started") + "</b>\n\n"
+        f"<b>{_sc('Bot')}:</b> {_escape(name)}\n"
+        f"<b>{_sc('Bot ID')}:</b> <code>{bot_id}</code>\n"
+        f"<b>{_sc('Username')}:</b> {'@' + username if username else 'Not Available'}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     return await send_log(text)
 
@@ -1028,18 +1040,18 @@ async def log_bot_added_to_channel(chat, *, actor=None) -> None:
         return
 
     text = (
-        "➕ <b>" + _sc("Bot Added To Channel") + "</b>\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n"
-        f"🧩 <b>{_sc('Type')}:</b> {_escape(getattr(getattr(chat, 'type', None), 'name', 'Unknown'))}"
+        SYM_ADD + " <b>" + _sc("Bot Added To Channel") + "</b>\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n"
+        f"<b>{_sc('Type')}:</b> {_escape(getattr(getattr(chat, 'type', None), 'name', 'Unknown'))}"
     )
     if actor is not None:
         text += (
-            f"\n\n👤 <b>{_sc('Added By')}:</b> {_build_mention(actor)}\n"
-            f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(actor)}</code>"
+            f"\n\n<b>{_sc('Added By')}:</b> {_build_mention(actor)}\n"
+            f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(actor)}</code>"
         )
-    text += f"\n\n🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+    text += f"\n\n<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     await send_log(text)
 
 
@@ -1075,12 +1087,12 @@ async def log_channel_first_seen(chat) -> None:
         _CHANNELS_SEEN.popitem(last=False)
 
     text = (
-        "📢 <b>" + _sc("Channel Registered") + "</b>\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{chat_id}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
+        SYM_SECTION + " <b>" + _sc("Channel Registered") + "</b>\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{chat_id}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
         + _sc("The bot processed its first activity in this channel.") + "\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1100,32 +1112,32 @@ async def log_setdelay_change(
     actor_id = _format_user_id(user)
 
     if status == "ENABLED":
-        header = "🟢 <b>" + _sc("Setdelay Enabled") + "</b>"
-        value_line = f"⏱ <b>{_sc('Delay')}:</b> <code>{delay_value or 'N/A'}</code>\n\n"
+        header = SYM_ON + " <b>" + _sc("Setdelay Enabled") + "</b>"
+        value_line = f"<b>{_sc('Delay')}:</b> <code>{delay_value or 'N/A'}</code>\n\n"
     elif status == "DISABLED":
-        header = "🔴 <b>" + _sc("Setdelay Disabled") + "</b>"
+        header = SYM_OFF + " <b>" + _sc("Setdelay Disabled") + "</b>"
         value_line = ""
     elif status == "UPDATED":
-        header = "⚙️ <b>" + _sc("Setdelay Updated") + "</b>"
+        header = SYM_CONFIG + " <b>" + _sc("Setdelay Updated") + "</b>"
         value_line = (
-            f"⏱ <b>{_sc('Previous Delay')}:</b> <code>{old_value or 'N/A'}</code>\n"
-            f"⏱ <b>{_sc('New Delay')}:</b> <code>{delay_value or 'N/A'}</code>\n\n"
+            f"<b>{_sc('Previous Delay')}:</b> <code>{old_value or 'N/A'}</code>\n"
+            f"<b>{_sc('New Delay')}:</b> <code>{delay_value or 'N/A'}</code>\n\n"
         )
     else:
-        header = f"⏱ <b>{_sc('Setdelay')} {_escape(status)}</b>"
+        header = f"<b>{_sc('Setdelay')} {_escape(status)}</b>"
         value_line = ""
 
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {ch_title}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{ch_id}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {ch_uname}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {actor}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{actor_id}</code>\n\n"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {ch_title}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{ch_id}</code>\n"
+        f"<b>{_sc('Username')}:</b> {ch_uname}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {actor}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{actor_id}</code>\n\n"
         f"{value_line}"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1145,32 +1157,32 @@ async def log_setgap_change(
     actor_id = _format_user_id(user)
 
     if status == "ENABLED":
-        header = "🟢 <b>" + _sc("Setgap Enabled") + "</b>"
-        value_line = f"📏 <b>{_sc('Gap')}:</b> <code>{gap_value or 'N/A'}</code>\n\n"
+        header = SYM_ON + " <b>" + _sc("Setgap Enabled") + "</b>"
+        value_line = f"<b>{_sc('Gap')}:</b> <code>{gap_value or 'N/A'}</code>\n\n"
     elif status == "DISABLED":
-        header = "🔴 <b>" + _sc("Setgap Disabled") + "</b>"
+        header = SYM_OFF + " <b>" + _sc("Setgap Disabled") + "</b>"
         value_line = ""
     elif status == "UPDATED":
-        header = "⚙️ <b>" + _sc("Setgap Updated") + "</b>"
+        header = SYM_CONFIG + " <b>" + _sc("Setgap Updated") + "</b>"
         value_line = (
-            f"⏱ <b>{_sc('Previous Gap')}:</b> <code>{old_value or 'N/A'}</code>\n"
-            f"⏱ <b>{_sc('New Gap')}:</b> <code>{gap_value or 'N/A'}</code>\n\n"
+            f"<b>{_sc('Previous Gap')}:</b> <code>{old_value or 'N/A'}</code>\n"
+            f"<b>{_sc('New Gap')}:</b> <code>{gap_value or 'N/A'}</code>\n\n"
         )
     else:
-        header = f"📏 <b>{_sc('Setgap')} {_escape(status)}</b>"
+        header = f"<b>{_sc('Setgap')} {_escape(status)}</b>"
         value_line = ""
 
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {ch_title}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{ch_id}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {ch_uname}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {actor}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{actor_id}</code>\n\n"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {ch_title}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{ch_id}</code>\n"
+        f"<b>{_sc('Username')}:</b> {ch_uname}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {actor}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{actor_id}</code>\n\n"
         f"{value_line}"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1181,20 +1193,20 @@ async def log_setlink_change(
     """A /setlink (Link Restriction) state change for a channel."""
 
     header = (
-        "🟢 <b>" + _sc("Link Restriction Enabled") + "</b>" if status == "ENABLED"
-        else "🔴 <b>" + _sc("Link Restriction Disabled") + "</b>" if status == "DISABLED"
-        else f"🔗 <b>{_sc('Link Restriction')} {_escape(status)}</b>"
+        SYM_ON + " <b>" + _sc("Link Restriction Enabled") + "</b>" if status == "ENABLED"
+        else SYM_OFF + " <b>" + _sc("Link Restriction Disabled") + "</b>" if status == "DISABLED"
+        else f"<b>{_sc('Link Restriction')} {_escape(status)}</b>"
     )
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1205,20 +1217,20 @@ async def log_setforward_change(
     """A /setforward (Forward Post Remover) state change for a channel."""
 
     header = (
-        "🟢 <b>" + _sc("Forward Post Remover Enabled") + "</b>" if status == "ENABLED"
-        else "🔴 <b>" + _sc("Forward Post Remover Disabled") + "</b>" if status == "DISABLED"
-        else f"↪️ <b>{_sc('Forward Post Remover')} {_escape(status)}</b>"
+        SYM_ON + " <b>" + _sc("Forward Post Remover Enabled") + "</b>" if status == "ENABLED"
+        else SYM_OFF + " <b>" + _sc("Forward Post Remover Disabled") + "</b>" if status == "DISABLED"
+        else SYM_SUB + f" <b>{_sc('Forward Post Remover')} {_escape(status)}</b>"
     )
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1229,20 +1241,20 @@ async def log_setanonymous_change(
     """A /setanonymous (Anonymous Post protection) state change for a channel."""
 
     header = (
-        "🟢 <b>" + _sc("Anonymous Post Protection Enabled") + "</b>" if status == "ENABLED"
-        else "🔴 <b>" + _sc("Anonymous Post Protection Disabled") + "</b>" if status == "DISABLED"
-        else f"🛡️ <b>{_sc('Anonymous Post Protection')} {_escape(status)}</b>"
+        SYM_ON + " <b>" + _sc("Anonymous Post Protection Enabled") + "</b>" if status == "ENABLED"
+        else SYM_OFF + " <b>" + _sc("Anonymous Post Protection Disabled") + "</b>" if status == "DISABLED"
+        else SYM_SUB + f" <b>{_sc('Anonymous Post Protection')} {_escape(status)}</b>"
     )
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1254,24 +1266,24 @@ async def log_approval_mode_change(
     """An Approval Mode enable/disable/change event for a channel."""
 
     header = (
-        "🟢 <b>" + _sc("Approval Mode Enabled") + "</b>" if status == "ENABLED"
-        else "🔴 <b>" + _sc("Approval Mode Disabled") + "</b>" if status == "DISABLED"
-        else f"✅ <b>{_sc('Approval Mode')} {_escape(status)}</b>"
+        SYM_ON + " <b>" + _sc("Approval Mode Enabled") + "</b>" if status == "ENABLED"
+        else SYM_OFF + " <b>" + _sc("Approval Mode Disabled") + "</b>" if status == "DISABLED"
+        else SYM_ON + f" <b>{_sc('Approval Mode')} {_escape(status)}</b>"
     )
     count_line = ""
     if usernames is not None:
-        count_line = f"👥 <b>{_sc('Approved usernames')}:</b> {int(usernames)}\n\n"
+        count_line = f"<b>{_sc('Approved usernames')}:</b> {int(usernames)}\n\n"
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
         f"{count_line}"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1285,23 +1297,23 @@ async def log_approval_usernames_changed(
     if len(usernames) > 10:
         shown += f" (+{len(usernames) - 10} more)"
     if action == "ADDED":
-        header = "➕ <b>" + _sc("Approval Mode — Usernames Added") + "</b>"
+        header = SYM_ADD + " <b>" + _sc("Approval Mode — Usernames Added") + "</b>"
     elif action == "REMOVED":
-        header = "➖ <b>" + _sc("Approval Mode — Usernames Removed") + "</b>"
+        header = SYM_REMOVE + " <b>" + _sc("Approval Mode — Usernames Removed") + "</b>"
     elif action == "CLEARED":
-        header = "🧹 <b>" + _sc("Approval Mode — List Cleared") + "</b>"
+        header = SYM_REMOVE + " <b>" + _sc("Approval Mode — List Cleared") + "</b>"
     else:
-        header = f"👥 <b>{_sc('Approval Mode List')} {_escape(action)}</b>"
+        header = f"<b>{_sc('Approval Mode List')} {_escape(action)}</b>"
 
     text = (
         f"{header}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n\n"
-        f"👥 <b>{_sc('Usernames')}:</b> {shown or '—'}\n"
-        f"🗂 <b>{_sc('List size')}:</b> {int(total)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n\n"
+        f"<b>{_sc('Usernames')}:</b> {shown or '—'}\n"
+        f"<b>{_sc('List size')}:</b> {int(total)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1326,15 +1338,15 @@ async def log_approval_mixed_warning(
         return shown or "—"
 
     text = (
-        "⚠️ <b>" + _sc("Approval Mode — Mixed Usernames Warning") + "</b>\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"💬 <b>{_sc('Post ID')}:</b> <code>{getattr(message, 'id', '?')}</code>\n\n"
-        f"✅ <b>{_sc('Approved found')}:</b> {_names(list(allowed))}\n"
-        f"🚫 <b>{_sc('Unapproved found')}:</b> {_names(list(unapproved))}\n\n"
-        f"📝 <b>{_sc('Preview')}:</b> {_message_preview_line(message)}\n\n"
-        f"📊 <b>{_sc('Status')}:</b> KEPT ({_sc('contains at least one approved username')})\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        SYM_WARN + " <b>" + _sc("Approval Mode — Mixed Usernames Warning") + "</b>\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Post ID')}:</b> <code>{getattr(message, 'id', '?')}</code>\n\n" +
+        SYM_ON + f" <b>{_sc('Approved found')}:</b> {_names(list(allowed))}\n"
+        f"<b>{_sc('Unapproved found')}:</b> {_names(list(unapproved))}\n\n"
+        f"<b>{_sc('Preview')}:</b> {_message_preview_line(message)}\n\n"
+        f"<b>{_sc('Status')}:</b> KEPT ({_sc('contains at least one approved username')})\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(
         text,
@@ -1352,24 +1364,24 @@ async def log_bannedwords_change(
     """A Banned Words enable/disable event for a channel."""
 
     header = (
-        "🟢 <b>" + _sc("Banned Words Enabled") + "</b>" if status == "ENABLED"
-        else "🔴 <b>" + _sc("Banned Words Disabled") + "</b>" if status == "DISABLED"
-        else f"🤬 <b>{_sc('Banned Words')} {_escape(status)}</b>"
+        SYM_ON + " <b>" + _sc("Banned Words Enabled") + "</b>" if status == "ENABLED"
+        else SYM_OFF + " <b>" + _sc("Banned Words Disabled") + "</b>" if status == "DISABLED"
+        else f"<b>{_sc('Banned Words')} {_escape(status)}</b>"
     )
     count_line = ""
     if total is not None:
-        count_line = f"🗂 <b>{_sc('Banned words')}:</b> {int(total)}\n\n"
+        count_line = f"<b>{_sc('Banned words')}:</b> {int(total)}\n\n"
     text = (
         f"{header}\n\n"
-        f"📍 <b>{_sc('Source')}:</b> {_escape(source)}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Source')}:</b> {_escape(source)}\n\n"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n"
+        f"<b>{_sc('Username')}:</b> {await _channel_username(chat)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
         f"{count_line}"
-        f"📊 <b>{_sc('Status')}:</b> {_escape(status)}\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Status')}:</b> {_escape(status)}\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1383,40 +1395,40 @@ async def log_bannedwords_list_changed(
     if len(words) > 10:
         shown += f" (+{len(words) - 10} more)"
     if action == "ADDED":
-        header = "➕ <b>" + _sc("Banned Words — Words Added") + "</b>"
+        header = SYM_ADD + " <b>" + _sc("Banned Words — Words Added") + "</b>"
     elif action == "REMOVED":
-        header = "➖ <b>" + _sc("Banned Words — Word Removed") + "</b>"
+        header = SYM_REMOVE + " <b>" + _sc("Banned Words — Word Removed") + "</b>"
     elif action == "CLEARED":
-        header = "🧹 <b>" + _sc("Banned Words — List Cleared") + "</b>"
+        header = SYM_REMOVE + " <b>" + _sc("Banned Words — List Cleared") + "</b>"
     else:
-        header = f"🤬 <b>{_sc('Banned Words List')} {_escape(action)}</b>"
+        header = f"<b>{_sc('Banned Words List')} {_escape(action)}</b>"
 
     text = (
         f"{header}\n\n"
-        f"📌 <b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n\n"
-        f"🤬 <b>{_sc('Words')}:</b> {shown or '—'}\n"
-        f"🗂 <b>{_sc('List size')}:</b> {int(total)}\n\n"
-        f"👤 <b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Channel')}:</b> {await _channel_title(chat)}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{_format_channel_id(chat)}</code>\n\n"
+        f"<b>{_sc('Words')}:</b> {shown or '—'}\n"
+        f"<b>{_sc('List size')}:</b> {int(total)}\n\n"
+        f"<b>{_sc('Changed By')}:</b> {_build_mention(user) if user is not None else 'Channel Admin'}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
 
 _SCHEDULE_HEADERS = {
-    "CREATED": "🟢 <b>" + _sc("Scheduled Post Created") + "</b>",
-    "EDITED": "⚙️ <b>" + _sc("Scheduled Post Edited") + "</b>",
-    "RESCHEDULED": "🕒 <b>" + _sc("Scheduled Post Rescheduled") + "</b>",
-    "CANCELLED": "🚫 <b>" + _sc("Scheduled Post Cancelled") + "</b>",
-    "DELETED": "🗑 <b>" + _sc("Scheduled Post Deleted") + "</b>",
-    "SENT": "✅ <b>" + _sc("Scheduled Post Sent") + "</b>",
-    "FAILED": "🔴 <b>" + _sc("Scheduled Post Failed") + "</b>",
-    "MISSED": "⌛ <b>" + _sc("Scheduled Post Missed") + "</b>",
-    "SKIPPED": "⌛ <b>" + _sc("Scheduled Post Skipped") + "</b>",
-    "PAUSED": "⏸ <b>" + _sc("Scheduled Post Paused") + "</b>",
-    "RESUMED": "▶️ <b>" + _sc("Scheduled Post Resumed") + "</b>",
-    "TIME_CHANGED": "🕒 <b>" + _sc("Scheduled Post Time Changed") + "</b>",
+    "CREATED": SYM_ON + " <b>" + _sc("Scheduled Post Created") + "</b>",
+    "EDITED": SYM_CONFIG + " <b>" + _sc("Scheduled Post Edited") + "</b>",
+    "RESCHEDULED": SYM_CONFIG + " <b>" + _sc("Scheduled Post Rescheduled") + "</b>",
+    "CANCELLED": SYM_OFF + " <b>" + _sc("Scheduled Post Cancelled") + "</b>",
+    "DELETED": SYM_REMOVE + " <b>" + _sc("Scheduled Post Deleted") + "</b>",
+    "SENT": SYM_ON + " <b>" + _sc("Scheduled Post Sent") + "</b>",
+    "FAILED": SYM_OFF + " <b>" + _sc("Scheduled Post Failed") + "</b>",
+    "MISSED": SYM_OFF + " <b>" + _sc("Scheduled Post Missed") + "</b>",
+    "SKIPPED": SYM_OFF + " <b>" + _sc("Scheduled Post Skipped") + "</b>",
+    "PAUSED": SYM_PROGRESS + " <b>" + _sc("Scheduled Post Paused") + "</b>",
+    "RESUMED": SYM_ON + " <b>" + _sc("Scheduled Post Resumed") + "</b>",
+    "TIME_CHANGED": SYM_CONFIG + " <b>" + _sc("Scheduled Post Time Changed") + "</b>",
 }
 _SCHEDULE_KINDS = {"once": "One-Time", "daily": "Daily"}
 
@@ -1429,7 +1441,7 @@ async def log_schedule_change(
     """A /Schedule (scheduled post) event. (Same signature as before.)"""
 
     header = _SCHEDULE_HEADERS.get(
-        action, f"🗓 <b>{_sc('Scheduled Post')} {_escape(action)}</b>"
+        action, SYM_SUB + f" <b>{_sc('Scheduled Post')} {_escape(action)}</b>"
     )
     actor = _build_mention(user) if user is not None else "Scheduler"
     stored_title = (
@@ -1453,16 +1465,16 @@ async def log_schedule_change(
         title = await _channel_title(None, chat_id=channel_id)
     text = (
         f"{header}\n\n"
-        f"🆔 <b>{_sc('Schedule')}:</b> <code>#{int(schedule_id)}</code>\n"
-        f"📌 <b>{_sc('Channel')}:</b> {title}\n"
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{int(channel_id)}</code>\n"
-        + (f"🗂 <b>{_sc('Type')}:</b> {_SCHEDULE_KINDS[kind]}\n" if kind in _SCHEDULE_KINDS else "")
-        + (f"📅 <b>{_sc('Post Time')}:</b> {_escape(when)}\n" if when else "")
-        + (f"🛡 <b>{_sc('Protection')}:</b> {'ON' if protected else 'OFF'}\n" if protected is not None else "")
-        + f"\n👤 <b>{_sc('By')}:</b> {actor}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
-        + (f"📝 <b>{_sc('Details')}:</b> {_escape(details)}\n\n" if details else "")
-        + f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Schedule')}:</b> <code>#{int(schedule_id)}</code>\n"
+        f"<b>{_sc('Channel')}:</b> {title}\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{int(channel_id)}</code>\n"
+        + (f"<b>{_sc('Type')}:</b> {_SCHEDULE_KINDS[kind]}\n" if kind in _SCHEDULE_KINDS else "")
+        + (f"<b>{_sc('Post Time')}:</b> {_escape(when)}\n" if when else "")
+        + (f"<b>{_sc('Protection')}:</b> {'ON' if protected else 'OFF'}\n" if protected is not None else "")
+        + f"\n<b>{_sc('By')}:</b> {actor}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n\n"
+        + (f"<b>{_sc('Details')}:</b> {_escape(details)}\n\n" if details else "")
+        + f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     # Every schedule transition (create, pause, resume, ...) is its own
     # genuine event — a schedule paused again later must be logged again.
@@ -1473,15 +1485,15 @@ async def log_createpost_attempt(user) -> None:
     """A non-authorized user reached the final CreatePost gate (denied)."""
 
     text = (
-        "🔒 <b>" + _sc("Create Post Access Attempt") + "</b>\n\n"
-        f"👤 <b>{_sc('User')}:</b> {_build_mention(user)}\n"
-        f"🆔 <b>{_sc('ID')}:</b> <code>{int(getattr(user, 'id', 0))}</code>\n"
-        f"🔗 <b>{_sc('Username')}:</b> {_format_username(user)}\n\n"
-        f"📌 <b>{_sc('Action')}:</b>\n"
+        SYM_OFF + " <b>" + _sc("Create Post Access Attempt") + "</b>\n\n"
+        f"<b>{_sc('User')}:</b> {_build_mention(user)}\n"
+        f"<b>{_sc('ID')}:</b> <code>{int(getattr(user, 'id', 0))}</code>\n"
+        f"<b>{_sc('Username')}:</b> {_format_username(user)}\n\n"
+        f"<b>{_sc('Action')}:</b>\n"
         + _sc("User attempted to create a post but does not have access to CreatePost.")
         + "\n\n"
-        f"📊 <b>{_sc('Status')}:</b> ❌ ACCESS DENIED\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        f"<b>{_sc('Status')}:</b> × ACCESS DENIED\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1494,13 +1506,13 @@ async def log_createpost_published(user, chat_id: int, kind: str) -> None:
     """
 
     text = (
-        "📝 <b>" + _sc("Create Post Published") + "</b>\n\n"
-        f"👤 <b>{_sc('By')}:</b> {_build_mention(user)}\n"
-        f"🆔 <b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n"
-        f"📌 <b>{_sc('Channel ID')}:</b> <code>{int(chat_id)}</code>\n"
-        f"🗂 <b>{_sc('Post type')}:</b> {_escape(kind)}\n\n"
-        f"📊 <b>{_sc('Status')}:</b> ✅ SENT\n\n"
-        f"🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        "<b>" + _sc("Create Post Published") + "</b>\n\n"
+        f"<b>{_sc('By')}:</b> {_build_mention(user)}\n"
+        f"<b>{_sc('User ID')}:</b> <code>{_format_user_id(user)}</code>\n"
+        f"<b>{_sc('Channel ID')}:</b> <code>{int(chat_id)}</code>\n"
+        f"<b>{_sc('Post type')}:</b> {_escape(kind)}\n\n"
+        f"<b>{_sc('Status')}:</b> ✓ SENT\n\n"
+        f"<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     await send_log(text)
 
@@ -1531,11 +1543,11 @@ async def log_operation_failed(
     ONLY after Telegram accepted the message.  Never raises.
     """
     text = (
-        f"🔴 <b>{_escape(title)}</b>\n\n"
-        + (f"🆔 <b>{_sc('Channel ID')}:</b> <code>{int(chat_id)}</code>\n" if chat_id else "")
-        + (f"💬 <b>{_sc('Post ID')}:</b> <code>{int(message_id)}</code>\n" if message_id else "")
-        + (f"\n📝 <b>{_sc('Detail')}:</b> {_escape(detail)}\n" if detail else "")
-        + f"\n🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
+        SYM_OFF + f" <b>{_escape(title)}</b>\n\n"
+        + (f"<b>{_sc('Channel ID')}:</b> <code>{int(chat_id)}</code>\n" if chat_id else "")
+        + (f"<b>{_sc('Post ID')}:</b> <code>{int(message_id)}</code>\n" if message_id else "")
+        + (f"\n<b>{_sc('Detail')}:</b> {_escape(detail)}\n" if detail else "")
+        + f"\n<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>"
     )
     if event_tag:
         text = append_event_tag(text, event_tag)
@@ -1599,30 +1611,30 @@ def build_post_deletion_text(record: dict, *, kind: str, detail: str = "") -> st
         # "Unknown Channel" — the record's title was missing AND the
         # fetch from the record's chat_id failed (never the bot's
         # username; the numeric ID is still reported separately below).
-        f"📌 <b>{_sc('Channel')}:</b> "
+        f"<b>{_sc('Channel')}:</b> "
         f"{_escape(title) if title else UNKNOWN_CHANNEL_LABEL}",
-        f"🆔 <b>{_sc('Channel ID')}:</b> <code>{chat_id}</code>",
-        f"💬 <b>{_sc('Post ID')}:</b> <code>{message_id}</code>",
+        f"<b>{_sc('Channel ID')}:</b> <code>{chat_id}</code>",
+        f"<b>{_sc('Post ID')}:</b> <code>{message_id}</code>",
         "",
         f"<b>{_sc('Reason')}:</b> {reason_line(record)}",
-        f"🔧 <b>{_sc('Feature')}:</b> {_source_label((record or {}).get('source'))}",
+        f"<b>{_sc('Feature')}:</b> {_source_label((record or {}).get('source'))}",
         "",
         f"<b>{_sc('Preview')}:</b> {_escape(_short_preview(preview))}",
         "",
-        f"📊 <b>{_sc('Status')}:</b> {status}",
+        f"<b>{_sc('Status')}:</b> {status}",
     ]
     if detail:
-        lines.append(f"📝 <b>{_sc('Detail')}:</b> {_escape(detail)}")
+        lines.append(f"<b>{_sc('Detail')}:</b> {_escape(detail)}")
     if audit_msg_id and archive_chat:
         # link built by deletion_audit for the forwarded archive copy
         link = (record or {}).get("archive_link")
         if link:
-            lines.append(f'\n📎 <a href="{html.escape(str(link), quote=True)}">{_sc("View archived copy")}</a>')
+            lines.append(f'\n<a href="{html.escape(str(link), quote=True)}">{_sc("View archived copy")}</a>')
     elif audit_link:
         lines.append(
-            f'\n🔗 <a href="{html.escape(str(audit_link), quote=True)}">{_sc("Original post link")}</a>'
+            f'\n<a href="{html.escape(str(audit_link), quote=True)}">{_sc("Original post link")}</a>'
         )
-    lines.append(f"\n🕐 <b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>")
+    lines.append(f"\n<b>{_sc('Time')}:</b> <code>{_format_timestamp()}</code>")
     return "\n".join(lines)
 
 

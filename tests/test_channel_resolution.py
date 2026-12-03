@@ -21,6 +21,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from SWAGGYMUSIC.utils.text_style import small_caps
 from SWAGGYMUSIC.utils.channel_resolution import (
     CHANNEL_INPUT_PROMPT,
     ChannelResolutionError,
@@ -39,20 +40,24 @@ CHANNEL_ID = -100123456789
 
 class TestPromptText:
     def test_prompt_is_the_exact_required_message(self):
+        # The original required wording, styled with the shared small-caps
+        # typography and the monochrome configuration symbol (no emoji).
         assert CHANNEL_INPUT_PROMPT == (
-            "⚙️ SETDELAY CONFIGURATION\n\n"
-            "Please enter the Channel ID you want to manage.\n\n"
-            "Example:\n"
+            "⚙ " + small_caps("Setdelay Configuration") + "\n\n"
+            + small_caps("Please enter the Channel ID you want to manage.") + "\n\n"
+            + small_caps("Example:") + "\n"
             "-100123456789\n\n"
-            "Note: If you don't know your Channel ID, simply add this "
-            "bot to your channel as an administrator. You can then "
-            "manage your channel directly by using the command mentioned "
-            "above from within your channel."
+            + small_caps(
+                "Note: If you don't know your Channel ID, simply add this "
+                "bot to your channel as an administrator. You can then "
+                "manage your channel directly by using the command mentioned "
+                "above from within your channel."
+            )
         )
 
     def test_prompt_names_the_numeric_id_form(self):
         assert "-100123456789" in CHANNEL_INPUT_PROMPT
-        assert "Channel ID" in CHANNEL_INPUT_PROMPT
+        assert small_caps("Channel ID") in CHANNEL_INPUT_PROMPT
         # no link / username support advertised anywhere in the prompt
         assert "t.me" not in CHANNEL_INPUT_PROMPT
         assert "@" not in CHANNEL_INPUT_PROMPT
@@ -100,7 +105,7 @@ class TestParse:
         with pytest.raises(ChannelResolutionError) as exc:
             parse_channel_input(raw)
         assert exc.value.code == "invalid_input"
-        assert "Invalid Channel ID" in exc.value.user_message
+        assert small_caps("Invalid Channel ID") in exc.value.user_message
         # the error teaches the accepted form
         assert "-100123456789" in exc.value.user_message
 
@@ -113,7 +118,7 @@ class TestParse:
             with pytest.raises(ChannelResolutionError) as exc:
                 parse_channel_input(bad)
             assert exc.value.code == "invalid_input"
-            assert "Invalid Channel ID" in exc.value.user_message
+            assert small_caps("Invalid Channel ID") in exc.value.user_message
 
     def test_error_message_never_echoes_the_input(self):
         """The rejection never repeats the user's link/hash back."""
@@ -169,7 +174,7 @@ class TestResolve:
         with pytest.raises(ChannelResolutionError) as exc:
             await resolve_channel_input(raw)
         assert exc.value.code == "invalid_input"
-        assert "Invalid Channel ID" in exc.value.user_message
+        assert small_caps("Invalid Channel ID") in exc.value.user_message
         get_chat.assert_not_awaited()
         invoke.assert_not_awaited()
 
@@ -382,7 +387,7 @@ class TestEveryFeatureUsesTheSharedResolver:
         # createpost's original flow replies with its format menu (no
         # "Channel ID" line) — exactly as before; the others display it.
         if mod_name not in {"schedule", "createpost"}:
-            assert any("Channel ID:" in r for r in replies)
+            assert any(small_caps("Channel ID") + ":</b>" in r for r in replies)
 
     @pytest.mark.parametrize("mod_name", list(_PLUGINS))
     async def test_at_username_is_rejected_end_to_end(self, monkeypatch,
@@ -396,7 +401,7 @@ class TestEveryFeatureUsesTheSharedResolver:
         assert session.get("step") == start_step
         assert session.get("channel_id" if mod_name != "createpost"
                            else "chat_id") is None
-        assert any("Invalid Channel ID" in r for r in replies)
+        assert any(small_caps("Invalid Channel ID") in r for r in replies)
         if verify_mock is not None and mod_name != "schedule":
             verify_mock.assert_not_awaited()
 
@@ -411,7 +416,7 @@ class TestEveryFeatureUsesTheSharedResolver:
         assert calls == ["https://t.me/mychannel"]
         assert session is not None
         assert session.get("step") == start_step
-        assert any("Invalid Channel ID" in r for r in replies)
+        assert any(small_caps("Invalid Channel ID") in r for r in replies)
 
     @pytest.mark.parametrize("mod_name", list(_PLUGINS))
     async def test_private_invite_link_is_rejected_end_to_end(
@@ -427,7 +432,7 @@ class TestEveryFeatureUsesTheSharedResolver:
         assert calls == ["https://t.me/+PrivateInv1te"]
         assert session is not None
         assert session.get("step") == start_step
-        assert any("Invalid Channel ID" in r for r in replies)
+        assert any(small_caps("Invalid Channel ID") in r for r in replies)
 
     @pytest.mark.parametrize("mod_name", list(_PLUGINS))
     async def test_invalid_input_is_rejected_before_permissions(
@@ -444,7 +449,7 @@ class TestEveryFeatureUsesTheSharedResolver:
         assert calls == ["https://spam.com/x"]  # still via the resolver
         assert session is not None  # the wizard is NOT killed
         assert session.get("step") == start_step
-        assert any("Invalid Channel ID" in r for r in replies)
+        assert any(small_caps("Invalid Channel ID") in r for r in replies)
         if verify_mock is not None and mod_name != "schedule":
             verify_mock.assert_not_awaited()
 
@@ -485,7 +490,7 @@ class TestScheduleWizardInput:
         )
         assert calls == ["!!"]
         assert session.get("channel_id") is None
-        assert any("Invalid Channel ID" in r for r in replies)
+        assert any(small_caps("Invalid Channel ID") in r for r in replies)
 
 
 # ---------------------------------------------------------------------------
@@ -531,10 +536,10 @@ class TestPromptShownWhereverChannelRequested:
         )
         assert replies, "the wizard must ask for the channel"
         for reply in replies:
-            assert "SETDELAY CONFIGURATION" in reply
-            assert "Please enter the Channel ID you want to manage." in reply
+            assert small_caps("Setdelay Configuration") in reply
+            assert small_caps("Please enter the Channel ID you want to manage.") in reply
             assert "-100123456789" in reply
-            assert "add this bot to your channel as an administrator" in reply
+            assert small_caps("add this bot to your channel as an administrator") in reply
 
     async def test_start_messages_keep_the_cancel_button(
         self, monkeypatch,
@@ -564,7 +569,7 @@ class TestPromptShownWhereverChannelRequested:
         )
         await plugin.createpost_callbacks(None, query)
         edits = [str(c.args[0]) for c in query.message.edit_text.await_args_list]
-        assert any("SETDELAY CONFIGURATION" in t and "Channel ID" in t
+        assert any(small_caps("Setdelay Configuration") in t and small_caps("Channel ID") in t
                    for t in edits)
 
     async def test_schedule_panels_show_the_prompt(self):
@@ -577,8 +582,8 @@ class TestPromptShownWhereverChannelRequested:
         )
         for text, markup in ((manage_text, manage_markup),
                              (create_text, create_markup)):
-            assert "SETDELAY CONFIGURATION" in text
-            assert "Please enter the Channel ID you want to manage." in text
+            assert small_caps("Setdelay Configuration") in text
+            assert small_caps("Please enter the Channel ID you want to manage.") in text
             # the cancel control is preserved as a button
             # (schedule names its cancel callback "sch:abort")
             data = [b.callback_data for row in markup.inline_keyboard

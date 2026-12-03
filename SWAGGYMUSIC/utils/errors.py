@@ -46,7 +46,7 @@ def capture_internal_err(func):
                 f"Internal error in {func.__name__}: {type(exc).__name__}: {exc}"
             )
             return (
-                f"⚠️ <b>Internal error:</b> <code>{type(exc).__name__}: "
+                f"! <b>Internal error:</b> <code>{type(exc).__name__}: "
                 f"{str(exc)[:300]}</code>"
             )
 

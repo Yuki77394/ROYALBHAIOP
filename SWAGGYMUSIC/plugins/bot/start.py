@@ -7,8 +7,8 @@
 #
 # /start handler — standalone channel-management build.
 #
-# The original SWAGGY visual identity is preserved (start photo with the
-# 🎉 celebration message effect, "SWAGGY" Unicode typography, Owner button,
+# The original SWAGGY visual identity is preserved (start photo, "SWAGGY"
+# Unicode typography, Owner button,
 # Network button, Help button, Support button, fancy Unicode caption).
 # The caption is rewritten to advertise Auto Delete / Set Delay, Post Gap
 # Control, Create Post, Anonymous Post Protection, Link Restriction and
@@ -39,8 +39,6 @@ from SWAGGYMUSIC.utils.formatters import get_readable_time
 from SWAGGYMUSIC.utils.inline import help_pannel, private_panel, start_panel
 from config import BANNED_USERS
 from strings import get_string
-
-CELEBRATION_EFFECT_ID = 5046509860389126442  # 🎉 celebration/confetti effect
 
 START_IMAGES = [
     "https://files.catbox.moe/jf0yqq.jpg",
@@ -100,12 +98,11 @@ def _build_start_caption(user, template: str) -> str:
 
 
 async def _send_start_photo_with_effect(message: Message, photo: str, caption: str, out):
-    """Send the private /start panel through Bot API so the message effect works.
+    """Send the private /start panel through the Bot API.
 
-    Kurigram 2.2.25's high-level Message.reply_photo() does not expose
-    message_effect_id, while Telegram's Bot API does. This helper keeps the
-    existing Kurigram handler and keyboard flow, but sends only this one
-    effect-bearing photo through the official Bot API endpoint.
+    Keeps the existing Kurigram handler and keyboard flow, but sends the
+    start photo through the official Bot API endpoint (Bot-API-safe HTML
+    caption and user-mention buttons).
     """
     keyboard = []
     for row in out:
@@ -141,7 +138,6 @@ async def _send_start_photo_with_effect(message: Message, photo: str, caption: s
         "caption": caption,
         "parse_mode": "HTML",
         "has_spoiler": True,
-        "message_effect_id": str(CELEBRATION_EFFECT_ID),
         "reply_markup": json.dumps({"inline_keyboard": keyboard}),
         "reply_parameters": json.dumps({"message_id": message.id}),
     }
@@ -160,7 +156,6 @@ async def _send_start_photo_with_effect(message: Message, photo: str, caption: s
 @LanguageStart
 async def start_pm(client, message: Message, _):
     await add_served_user(message.from_user.id)
-    await message.react("❤️", big=True)
     if len(message.text.split()) > 1:
         name = message.text.split(None, 1)[1]
         if name[0:4] == "help":

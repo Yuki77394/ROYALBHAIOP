@@ -112,12 +112,12 @@ class TestLayout:
 
     def test_labels(self):
         _ = _strings()
-        assert (_["H_B_1"], _["H_B_2"], _["H_B_3"]) == ("sєᴛ ᴅєʟᴀʏ", "sєᴛ ɢᴀᴘ", "ᴄʀєᴀᴛє ᴘᴏsᴛ")
-        assert _["H_B_4"] == "ᴀɴᴏɴʏᴍᴏᴜs ᴘᴏsᴛ"   # "Anonymous Post" in the menu's small caps
-        assert _["H_B_5"] == "ʟɪɴᴋ ʀєsᴛʀɪᴄᴛɪᴏɴ"   # "Link Restriction", same small-caps style
-        assert _["H_B_6"] == "ꜰᴏʀᴡᴀʀᴅ ʀєᴍᴏᴠєʀ"    # "Forward (Post) Remover", same style
-        assert _["H_B_7"] == "ᴀᴘᴘʀᴏᴠᴀʟ ᴍᴏᴅᴇ"      # "Approval Mode", same small-caps style
-        assert _["H_B_8"] == "ʙᴀɴɴєᴅ ᴡᴏʀᴅs"       # "Banned Words", same style
+        assert (_["H_B_1"], _["H_B_2"], _["H_B_3"]) == ("Sᴇᴛ Dᴇʟᴀʏ", "Sᴇᴛ Gᴀᴘ", "Cʀᴇᴀᴛᴇ Pᴏsᴛ")
+        assert _["H_B_4"] == "Aɴᴏɴʏᴍᴏᴜs Pᴏsᴛ"   # "Anonymous Post" in the menu's small caps
+        assert _["H_B_5"] == "Lɪɴᴋ Rᴇsᴛʀɪᴄᴛɪᴏɴ"   # "Link Restriction", same small-caps style
+        assert _["H_B_6"] == "Fᴏʀᴡᴀʀᴅ Rᴇᴍᴏᴠᴇʀ"    # "Forward (Post) Remover", same style
+        assert _["H_B_7"] == "Aᴘᴘʀᴏᴠᴀʟ Mᴏᴅᴇ"      # "Approval Mode", same small-caps style
+        assert _["H_B_8"] == "Bᴀɴɴᴇᴅ Wᴏʀᴅs"       # "Banned Words", same style
 
     def test_category_page_back_button_unchanged(self):
         from SWAGGYMUSIC.utils.inline.help import help_back_markup
@@ -272,7 +272,7 @@ class TestAnonymousPostPage:
         text = _visible(helpers.HELP_4)
         assert "/setanonymous" in text
         for words in ("ᴀɴᴏɴʏᴍᴏᴜs ᴘᴏsᴛ",                       # purpose / title
-                      "ᴇɴᴀʙʟᴇ", "ᴅɪsᴀʙʟᴇ", "ᴏɴ", "ᴏғғ",          # ON/OFF controls
+                      "Eɴᴀʙʟᴇ", "Dɪsᴀʙʟᴇ", "ᴏɴ", "ᴏғғ",          # ON/OFF controls
                       "ᴄʜᴀɴɴᴇʟ ɪᴅ",                           # the wizard's input
                       "ᴀɴᴏᴛʜᴇʀ ᴄʜᴀɴɴᴇʟ",                       # other-channel identity
                       "ᴘᴇʀsᴏɴᴀʟ ᴀᴄᴄᴏᴜɴᴛ",                       # allowed when exposed
@@ -286,7 +286,7 @@ class TestAnonymousPostPage:
         for page in (helpers.HELP_1, helpers.HELP_2, helpers.HELP_4, helpers.HELP_5):
             assert page.startswith("<b><u>❖ ʜᴇʟᴘ ғᴏʀ ")
             assert re.search(r"^<b><u>❖ .+ :</u></b>$", page, re.M)       # section title
-            assert re.search(r"^<b>๏ /\w+.* -</b> ", page, re.M)          # command lines
+            assert re.search(r"^<b>• /\w+.* -</b> ", page, re.M)          # command lines
             assert re.search(r"^<b>❖ .+ :</b>$", page, re.M)              # sub-sections
             assert re.search(r"^• ", page, re.M)                           # bullets
         # Small caps everywhere except commands: no ASCII lowercase letters
@@ -338,8 +338,8 @@ class TestLinkRestrictionPage:
 
         page = helpers.HELP_5
         assert page.startswith("<b><u>❖ ʜᴇʟᴘ ғᴏʀ ʟɪɴᴋ ʀᴇsᴛʀɪᴄᴛɪᴏɴ ᴍᴏᴅᴜʟᴇ :</u></b>")
-        assert re.search(r"^<b>๏ /setlink on\s+-</b> ", page, re.M)
-        assert re.search(r"^<b>๏ /setlink off\s+-</b> ", page, re.M)
+        assert re.search(r"^<b>• /setlink on\s+-</b> ", page, re.M)
+        assert re.search(r"^<b>• /setlink off\s+-</b> ", page, re.M)
         assert re.search(r"^<b>❖ ᴡʜᴇɴ ᴏɴ :</b>$", page, re.M)
         assert re.search(r"^<b>❖ ʀᴜʟᴇs :</b>$", page, re.M)
         # The core rules are spelled out in order.
@@ -388,8 +388,8 @@ class TestForwardPostRemoverPage:
         page = helpers.HELP_6
         assert page.startswith("<b><u>❖ ʜᴇʟᴘ ғᴏʀ ғᴏʀᴡᴀʀᴅ ᴘᴏsᴛ ʀᴇᴍᴏᴠᴇʀ ᴍᴏᴅᴜʟᴇ :</u></b>")
         assert re.search(r"^<b><u>❖ .+ :</u></b>$", page, re.M)       # section title
-        assert re.search(r"^<b>๏ /setforward on\s+-</b> ", page, re.M)
-        assert re.search(r"^<b>๏ /setforward off\s+-</b> ", page, re.M)
+        assert re.search(r"^<b>• /setforward on\s+-</b> ", page, re.M)
+        assert re.search(r"^<b>• /setforward off\s+-</b> ", page, re.M)
         assert re.search(r"^<b>❖ ᴡʜᴇɴ ᴏɴ :</b>$", page, re.M)
         assert re.search(r"^<b>❖ ʀᴜʟᴇs :</b>$", page, re.M)
         assert re.search(r"^• ", page, re.M)                           # bullets
@@ -419,25 +419,24 @@ class TestForwardPostRemoverPage:
 # ---------------------------------------------------------------------------
 
 class TestStartCaptionBullet:
-    BULLET = "<b>• ⌖ ʟɪɴᴋ ʀєsᴛʀɪᴄᴛɪᴏɴ — ꜱєᴛʟɪɴᴋ ⌖</b>"
-    FORWARD_BULLET = "<b>• ⌖ ꜰᴏʀᴡᴀʀᴅ ᴘᴏsᴛ ʀєᴍᴏᴠєʀ — ꜱєᴛꜰᴏʀᴡᴀʀᴅ ⌖</b>"
+    # The feature bullets use the project's monochrome symbol vocabulary:
+    # ◇ for secondary items, — for the separator, consistent small caps.
+    BULLET = "<b>◇ Lɪɴᴋ Rᴇsᴛʀɪᴄᴛɪᴏɴ — Sᴇᴛʟɪɴᴋ</b>"
+    FORWARD_BULLET = "<b>◇ Fᴏʀᴡᴀʀᴅ Pᴏsᴛ Rᴇᴍᴏᴠᴇʀ — Sᴇᴛғᴏʀᴡᴀʀᴅ</b>"
 
     def test_feature_bullets_in_the_existing_style(self):
         from strings import get_string
 
         caption = get_string("en")["start_2"]
-        bullets = [line for line in caption.split("\n") if line.startswith("<b>• ⌖ ")]
+        bullets = [line for line in caption.split("\n") if line.startswith("<b>◇ ")]
         assert len(bullets) == 6, "one FEATURES bullet per feature"
         assert bullets[4] == self.BULLET
         assert bullets[5] == self.FORWARD_BULLET
-        # Same decorations as the original four bullets (• U+2022, ⌖ U+2316,
-        # em-dash U+2014) and the same look-alike alphabet (ꜱ U+A731 word-
-        # initial, є U+0454, phonetic small caps).
-        for bullet in bullets[1:]:
-            assert "•" in bullet and "⌖" in bullet and "—" in bullet
-        assert bullets[4].count("⌖") == 2
-        assert bullets[5].count("⌖") == 2
-        assert set(bullets[5]) <= set("".join(bullets[:5]) + "ꜰᴡᴍᴠ")
+        # Consistent decorations (◇ U+25C7, em-dash U+2014) and the shared
+        # small-caps alphabet — no emoji, no look-alike letters.
+        for bullet in bullets:
+            assert "◇" in bullet and "—" in bullet
+            assert not any(ch in bullet for ch in "⌖🥀✨🎀")
 
     def test_caption_still_fits_the_photo_limit(self):
         from strings import get_string

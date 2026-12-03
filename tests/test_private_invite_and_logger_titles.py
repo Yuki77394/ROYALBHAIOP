@@ -83,7 +83,7 @@ class TestNumericIdOnly:
         with pytest.raises(ChannelResolutionError) as err:
             await _resolve(raw, invoke=invoke, get_chat=get_chat)
         assert err.value.code == "invalid_input"
-        assert "Invalid Channel ID" in err.value.user_message
+        assert small_caps("Invalid Channel ID") in err.value.user_message
         # the error teaches the accepted numeric form
         assert "-100123456789" in err.value.user_message
         # no Telegram API call is made for a rejected input

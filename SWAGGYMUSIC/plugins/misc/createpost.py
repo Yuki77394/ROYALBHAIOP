@@ -41,6 +41,16 @@ from SWAGGYMUSIC.utils.createpost_sessions import (
     save_session as _db_save_session,
 )
 from SWAGGYMUSIC.utils.permissions import verify_channel_admin
+from SWAGGYMUSIC.utils.text_style import (
+    SYM_ITEM,
+    SYM_LIST,
+    SYM_OFF,
+    SYM_ON,
+    SYM_PROGRESS,
+    SYM_SECTION,
+    SYM_SUB,
+    SYM_WARN,
+)
 from SWAGGYMUSIC.utils.channel_resolution import (
     CHANNEL_INPUT_PROMPT,
     ChannelResolutionError,
@@ -146,7 +156,7 @@ async def _clear_session(user_id: int) -> None:
 
 
 def _back_cancel_menu(target: str):
-    """⬅️ BACK (one wizard step back) + ❌ CANCEL — Back never cancels.
+    """BACK (one wizard step back) + CANCEL — Back never cancels.
 
     ``target`` is the callback-data token of the step Back returns to;
     the session's saved state (post type, channel, draft …) is kept.
@@ -155,11 +165,11 @@ def _back_cancel_menu(target: str):
         [
             [
                 InlineKeyboardButton(
-                    "⬅️ Bᴀᴄᴋ",
+                    "‹ Bᴀᴄᴋ",
                     callback_data=f"{PREFIX}:back:{target}",
                 ),
                 InlineKeyboardButton(
-                    "❌ Cᴀɴᴄᴇʟ",
+                    "× Cᴀɴᴄᴇʟ",
                     callback_data=f"{PREFIX}:cancel",
                 ),
             ],
@@ -172,19 +182,19 @@ def _post_type_menu():
         [
             [
                 InlineKeyboardButton(
-                    "🎬 Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ",
+                    SYM_SUB + " Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ",
                     callback_data=f"{PREFIX}:type:hidden",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "🖼 Nᴏʀᴍᴀʟ Pᴏsᴛ",
+                    SYM_SUB + " Nᴏʀᴍᴀʟ Pᴏsᴛ",
                     callback_data=f"{PREFIX}:type:normal",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "❌ Cᴀɴᴄᴇʟ",
+                    "× Cᴀɴᴄᴇʟ",
                     callback_data=f"{PREFIX}:cancel",
                 )
             ],
@@ -197,23 +207,23 @@ def _format_menu():
         [
             [
                 InlineKeyboardButton(
-                    "📋 Fᴏʀᴍᴀᴛ 1",
+                    SYM_LIST + " Fᴏʀᴍᴀᴛ 1",
                     callback_data=f"{PREFIX}:format:1",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "📋 Fᴏʀᴍᴀᴛ 2",
+                    SYM_LIST + " Fᴏʀᴍᴀᴛ 2",
                     callback_data=f"{PREFIX}:format:2",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "⬅️ Bᴀᴄᴋ",
+                    "‹ Bᴀᴄᴋ",
                     callback_data=f"{PREFIX}:back:chat_id",
                 ),
                 InlineKeyboardButton(
-                    "❌ Cᴀɴᴄᴇʟ",
+                    "× Cᴀɴᴄᴇʟ",
                     callback_data=f"{PREFIX}:cancel",
                 )
             ],
@@ -226,23 +236,23 @@ def _preview_position_menu():
         [
             [
                 InlineKeyboardButton(
-                    "⬆️ Vɪᴅᴇᴏ Aʙᴏᴠᴇ Tᴇxᴛ",
+                    SYM_ITEM + " Vɪᴅᴇᴏ Aʙᴏᴠᴇ Tᴇxᴛ",
                     callback_data=f"{PREFIX}:position:above",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "⬇️ Vɪᴅᴇᴏ Bᴇʟᴏᴡ Tᴇxᴛ",
+                    SYM_ITEM + " Vɪᴅᴇᴏ Bᴇʟᴏᴡ Tᴇxᴛ",
                     callback_data=f"{PREFIX}:position:below",
                 )
             ],
             [
                 InlineKeyboardButton(
-                    "⬅️ Bᴀᴄᴋ",
+                    "‹ Bᴀᴄᴋ",
                     callback_data=f"{PREFIX}:back:chat_id",
                 ),
                 InlineKeyboardButton(
-                    "❌ Cᴀɴᴄᴇʟ",
+                    "× Cᴀɴᴄᴇʟ",
                     callback_data=f"{PREFIX}:cancel",
                 )
             ],
@@ -255,31 +265,31 @@ def _colour_menu():
         [
             [
                 InlineKeyboardButton(
-                    "🔵 Bʟᴜᴇ",
+                    SYM_ITEM + " Bʟᴜᴇ",
                     callback_data=f"{PREFIX}:color:blue",
                 ),
                 InlineKeyboardButton(
-                    "🟢 Gʀᴇᴇɴ",
+                    SYM_ITEM + " Gʀᴇᴇɴ",
                     callback_data=f"{PREFIX}:color:green",
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    "🔴 Rᴇᴅ",
+                    SYM_ITEM + " Rᴇᴅ",
                     callback_data=f"{PREFIX}:color:red",
                 ),
                 InlineKeyboardButton(
-                    "⚪ Dᴇғᴀᴜʟᴛ",
+                    SYM_ITEM + " Dᴇғᴀᴜʟᴛ",
                     callback_data=f"{PREFIX}:color:default",
                 ),
             ],
             [
                 InlineKeyboardButton(
-                    "⬅️ Bᴀᴄᴋ",
+                    "‹ Bᴀᴄᴋ",
                     callback_data=f"{PREFIX}:back:user_id",
                 ),
                 InlineKeyboardButton(
-                    "❌ Cᴀɴᴄᴇʟ",
+                    "× Cᴀɴᴄᴇʟ",
                     callback_data=f"{PREFIX}:cancel",
                 )
             ],
@@ -297,20 +307,20 @@ def _button_style(value):
 
 def _format_one(mention: str) -> str:
     return (
-        f"<b>❖ ʜᴇʏ ᴇᴠᴇʀʏᴏɴᴇ 👋</b>\n\n"
+        f"<b>❖ ʜᴇʏ ᴇᴠᴇʀʏᴏɴᴇ</b>\n\n"
         f"<b>⊚ ɪғ ʏᴏᴜ ɴᴇᴇᴅ ᴀɴʏ ʜᴇʟᴘ • ꜱᴜᴘᴘᴏʀᴛ • ɢᴜɪᴅᴀɴᴄᴇ\n"
-        f"ʏᴏᴜ ᴄᴀɴ ᴄᴏɴɴᴇᴄᴛ ᴅɪʀᴇᴄᴛʟʏ 💬✨</b>\n\n"
+        f"ʏᴏᴜ ᴄᴀɴ ᴄᴏɴɴᴇᴄᴛ ᴅɪʀᴇᴄᴛʟʏ</b>\n\n"
         f"<b>✦ ᴄᴏᴍᴇ {mention}</b>\n"
-        f"<b>✦ ᴀʟᴡᴀʏꜱ ʜᴇʀᴇ ᴛᴏ ʜᴇʟᴘ 🤍</b>\n\n"
+        f"<b>✦ ᴀʟᴡᴀʏꜱ ʜᴇʀᴇ ᴛᴏ ʜᴇʟᴘ</b>\n\n"
         f"<b>•── ⋅ ⋅ ⋅ ───── ⋅ • ⋅ ───── ⋅ ⋅ ⋅ ──•</b>"
     )
 
 
 def _format_two(mention: str) -> str:
     return (
-        f"<b>Uꜱᴇʀɴᴀᴍᴇ Rᴇᴍᴏᴠᴇᴅ 🔄🔄</b>\n\n"
-        f"<b>Dᴍ Hᴇʀᴇ : {mention} 💗💗</b>\n\n"
-        f"<b>Aᴅᴅ Tᴏ Cᴏɴᴛᴀᴄᴛ Mᴇ Aʟᴡᴀʏꜱ 🚩💚</b>"
+        f"<b>Uꜱᴇʀɴᴀᴍᴇ Rᴇᴍᴏᴠᴇᴅ</b>\n\n"
+        f"<b>Dᴍ Hᴇʀᴇ : {mention}</b>\n\n"
+        f"<b>Aᴅᴅ Tᴏ Cᴏɴᴛᴀᴄᴛ Mᴇ Aʟᴡᴀʏꜱ</b>"
     )
 
 
@@ -336,19 +346,19 @@ def _invalid_user_id_text(reason: str) -> str:
     """User-facing reply for a typed User ID that fails validation."""
     if reason == InvalidUserIdInput.EMPTY:
         return (
-            "❌ <b>No User ID received.</b>\n\n"
+            SYM_OFF + " <b>No User ID received.</b>\n\n"
             "Send the numeric Telegram User ID, for example:\n"
             "<code>123456789</code>"
         )
     if reason == InvalidUserIdInput.NEGATIVE:
         return (
-            "❌ <b>Invalid User ID.</b>\n\n"
+            SYM_OFF + " <b>Invalid User ID.</b>\n\n"
             "That looks like a group or channel ID. Send the ID of a Telegram "
             "<b>user</b>, digits only, for example:\n"
             "<code>123456789</code>"
         )
     return (
-        "❌ <b>Invalid User ID.</b>\n\n"
+        SYM_OFF + " <b>Invalid User ID.</b>\n\n"
         "Send a valid numeric Telegram User ID, digits only, for example:\n"
         "<code>123456789</code>"
     )
@@ -358,7 +368,7 @@ def _user_resolution_error_text(exc: UserResolutionError) -> str:
     """User-facing reply when a syntactically valid User ID can't be used."""
     if exc.kind == UserResolutionError.UNRESOLVABLE:
         return (
-            "❌ <b>I can't access that user yet.</b>\n\n"
+            SYM_OFF + " <b>I can't access that user yet.</b>\n\n"
             "Telegram only lets a bot look up a user by ID after the bot has "
             "met them, so this ID can be correct and still fail.\n\n"
             f"<b>Fix:</b> ask that user to open {_bot_handle()} and press "
@@ -368,23 +378,23 @@ def _user_resolution_error_text(exc: UserResolutionError) -> str:
         )
     if exc.kind == UserResolutionError.DELETED:
         return (
-            "❌ <b>That Telegram account has been deleted.</b>\n\n"
+            SYM_OFF + " <b>That Telegram account has been deleted.</b>\n\n"
             "Send the User ID of an active account."
         )
     if exc.kind == UserResolutionError.RPC_ERROR:
         seconds = exc.flood_wait_seconds
         if seconds:
             return (
-                "⏳ <b>Telegram is rate-limiting me right now.</b>\n\n"
+                SYM_WARN + " <b>Telegram is rate-limiting me right now.</b>\n\n"
                 f"Please wait {seconds} seconds, then send the User ID again."
             )
         return (
-            "❌ <b>Telegram returned an error while fetching that user.</b>\n\n"
+            SYM_OFF + " <b>Telegram returned an error while fetching that user.</b>\n\n"
             f"<code>{exc.rpc_id or 'RPC_ERROR'}</code>\n\n"
             "Please try again in a moment."
         )
     return (
-        "❌ <b>Failed to fetch the user.</b>\n\n"
+        SYM_OFF + " <b>Failed to fetch the user.</b>\n\n"
         "Something went wrong on my side. Please try again. If it keeps "
         "happening, contact the bot owner."
     )
@@ -392,7 +402,7 @@ def _user_resolution_error_text(exc: UserResolutionError) -> str:
 
 def _final_send_resolution_error_text(exc: UserResolutionError) -> str:
     """Reply when the target user's peer can't be resolved at the final send."""
-    header = "❌ <b>Fᴀɪʟᴇᴅ Tᴏ Cʀᴇᴀᴛᴇ Tʜᴇ Pᴏsᴛ.</b>\n\n"
+    header = SYM_OFF + " <b>Fᴀɪʟᴇᴅ Tᴏ Cʀᴇᴀᴛᴇ Tʜᴇ Pᴏsᴛ.</b>\n\n"
     if exc.kind == UserResolutionError.UNRESOLVABLE:
         return header + (
             "I can no longer access the selected user, so the mention and the "
@@ -557,7 +567,7 @@ async def _bot_admin_status(chat_id: int):
     except Exception as exc:
         return (
             False,
-            "❌ <b>I can't access that chat.</b>\n\n"
+            SYM_OFF + " <b>I can't access that chat.</b>\n\n"
             f"<code>{type(exc).__name__}: {str(exc)[:300]}</code>",
         )
 
@@ -567,7 +577,7 @@ async def _bot_admin_status(chat_id: int):
     ):
         return (
             False,
-            "❌ <b>I am not an administrator in that chat.</b>\n\n"
+            SYM_OFF + " <b>I am not an administrator in that chat.</b>\n\n"
             "Please add/promote the bot as an admin and try again.",
         )
 
@@ -576,7 +586,7 @@ async def _bot_admin_status(chat_id: int):
         if not privileges or not privileges.can_post_messages:
             return (
                 False,
-                "❌ <b>I am an admin, but I don't have permission "
+                SYM_OFF + " <b>I am an admin, but I don't have permission "
                 "to post messages in this channel.</b>\n\n"
                 "Enable <b>Post Messages</b> for the bot and try again.",
             )
@@ -612,11 +622,11 @@ async def _bot_admin_status(chat_id: int):
 
 
 RESTRICTION_TEXT = (
-    "🔒 <b>Not Authorized</b>\n\n"
+    SYM_OFF + " <b>Not Authorized</b>\n\n"
     "You must be an <b>administrator</b> of the target channel to create a post there.\n\n"
     "If you believe this is an error, ask the channel owner to promote you as an admin, "
     "or contact the bot owner.\n\n"
-    "❌ Yᴏᴜʀ ᴘᴏsᴛ ᴡᴀs ɴᴏᴛ ᴄʀᴇᴀᴛᴇᴅ."
+    "× Yᴏᴜʀ ᴘᴏsᴛ ᴡᴀs ɴᴏᴛ ᴄʀᴇᴀᴛᴇᴅ."
 )
 
 
@@ -632,7 +642,7 @@ def _restriction_keyboard():
         [
             [
                 InlineKeyboardButton(
-                    text="Cᴏɴᴛᴀᴄᴛ Owɴᴇʀ",
+                    text="Cᴏɴᴛᴀᴄᴛ Oᴡɴᴇʀ",
                     user_id=config.OWNER_ID,
                     style=ButtonStyle.SUCCESS,
                 )
@@ -683,8 +693,8 @@ async def createpost_start(_, message: Message):
         await _save_session(user_id, {"step": "post_type"})
 
     await message.reply_text(
-        "<b>🛠 Pᴏsᴛ Cʀᴇᴀᴛᴏʀ</b>\n\n"
-        "<b>⚠️ Bᴇғᴏʀᴇ ᴜsɪɴɢ ᴛʜɪs ғᴇᴀᴛᴜʀᴇ:</b>\n"
+        "<b>❖ Pᴏsᴛ Cʀᴇᴀᴛᴏʀ</b>\n\n"
+        "<b>! Bᴇғᴏʀᴇ ᴜsɪɴɢ ᴛʜɪs ғᴇᴀᴛᴜʀᴇ:</b>\n"
         "Tʜᴇ ʙᴏᴛ ᴍᴜsᴛ ʙᴇ ᴀɴ <b>ᴀᴅᴍɪɴ</b> ɪɴ ʏᴏᴜʀ "
         "ɢʀᴏᴜᴘ/ᴄʜᴀɴɴᴇʟ.\n\n"
         "Cʜᴏᴏsᴇ ᴛʜᴇ ᴛʏᴘᴇ ᴏғ ᴘᴏsᴛ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ᴄʀᴇᴀᴛᴇ:",
@@ -703,7 +713,7 @@ async def createpost_cancel(_, message: Message):
     if message.from_user:
         await _clear_session(message.from_user.id)
 
-    await message.reply_text("❌ <b>Pᴏsᴛ Cʀᴇᴀᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ.</b>")
+    await message.reply_text("× <b>Pᴏsᴛ Cʀᴇᴀᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ.</b>")
 
 
 @app.on_callback_query(filters.regex(rf"^{PREFIX}:"))
@@ -728,17 +738,17 @@ async def createpost_callbacks(_, query: CallbackQuery):
         await query.answer("Cancelled")
         with suppress(Exception):
             await query.message.edit_text(
-                "❌ <b>Pᴏsᴛ Cʀᴇᴀᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ.</b>"
+                "× <b>Pᴏsᴛ Cʀᴇᴀᴛᴏʀ ᴄᴀɴᴄᴇʟʟᴇᴅ.</b>"
             )
         return
 
-    # ─── ⬅️ BACK — one wizard step back, draft state preserved ──────
+    # ─── BACK — one wizard step back, draft state preserved ──────
     if data.startswith(f"{PREFIX}:back:"):
         target = data.rsplit(":", 1)[1]
         step_texts = {
             "post_type": (
-                "<b>🛠 Pᴏsᴛ Cʀᴇᴀᴛᴏʀ</b>\n\n"
-                "<b>⚠️ Bᴇғᴏʀᴇ ᴜsɪɴɢ ᴛʜɪs ғᴇᴀᴛᴜʀᴇ:</b>\n"
+                "<b>❖ Pᴏsᴛ Cʀᴇᴀᴛᴏʀ</b>\n\n"
+                "<b>! Bᴇғᴏʀᴇ ᴜsɪɴɢ ᴛʜɪs ғᴇᴀᴛᴜʀᴇ:</b>\n"
                 "Tʜᴇ ʙᴏᴛ ᴍᴜsᴛ ʙᴇ ᴀɴ <b>ᴀᴅᴍɪɴ</b> ɪɴ ʏᴏᴜʀ "
                 "ɢʀᴏᴜᴘ/ᴄʜᴀɴɴᴇʟ.\n\n"
                 "Cʜᴏᴏsᴇ ᴛʜᴇ ᴛʏᴘᴇ ᴏғ ᴘᴏsᴛ ʏᴏᴜ ᴡᴀɴᴛ ᴛᴏ ᴄʀᴇᴀᴛᴇ:",
@@ -749,12 +759,12 @@ async def createpost_callbacks(_, query: CallbackQuery):
                 _back_cancel_menu("type"),
             ),
             "format": (
-                "<b>✅ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
+                "<b>✓ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
                 "<b>1/5 — Cʜᴏᴏsᴇ Pᴏsᴛ Fᴏʀᴍᴀᴛ</b>",
                 _format_menu(),
             ),
             "position": (
-                "<b>✅ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
+                "<b>✓ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
                 "<b>1/4 — Cʜᴏᴏsᴇ Vɪᴅᴇᴏ Pᴏsɪᴛɪᴏɴ</b>\n\n"
                 "Choose whether the video preview should appear above "
                 "or below your text.",
@@ -928,7 +938,7 @@ async def createpost_input(_, message: Message):
         if session.get("post_type") == "hidden":
             await _save_session(user_id, {"step": "position"})
             return await message.reply_text(
-                "<b>✅ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
+                "<b>✓ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
                 "<b>1/4 — Cʜᴏᴏsᴇ Vɪᴅᴇᴏ Pᴏsɪᴛɪᴏɴ</b>\n\n"
                 "Choose whether the video preview should appear above "
                 "or below your text.",
@@ -937,7 +947,7 @@ async def createpost_input(_, message: Message):
 
         await _save_session(user_id, {"step": "format"})
         return await message.reply_text(
-            "<b>✅ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
+            "<b>✓ Bᴏᴛ Aᴅᴍɪɴ Vᴇʀɪғɪᴇᴅ.</b>\n\n"
             "<b>1/5 — Cʜᴏᴏsᴇ Pᴏsᴛ Fᴏʀᴍᴀᴛ</b>",
             reply_markup=_format_menu(),
         )
@@ -946,12 +956,12 @@ async def createpost_input(_, message: Message):
     if step == "hidden_text":
         if not raw:
             return await message.reply_text(
-                "❌ <b>No text received.</b>\n\nSend the text you want in the post."
+                SYM_OFF + " <b>No text received.</b>\n\nSend the text you want in the post."
             )
 
         if len(raw) > 4090:
             return await message.reply_text(
-                "❌ <b>Text is too long.</b>\n\nPlease keep it under 4090 characters."
+                SYM_OFF + " <b>Text is too long.</b>\n\nPlease keep it under 4090 characters."
             )
 
         # hidden_entities is kept ONLY in the in-memory cache (not
@@ -978,13 +988,13 @@ async def createpost_input(_, message: Message):
 
         if not re.match(r"^https?://\S+$", video_url, re.IGNORECASE):
             return await message.reply_text(
-                "❌ <b>Invalid URL.</b>\n\n"
+                SYM_OFF + " <b>Invalid URL.</b>\n\n"
                 "Send a direct HTTP/HTTPS video URL, preferably ending in <code>.mp4</code>."
             )
 
         if not re.search(r"\.mp4(?:$|[?#])", video_url, re.IGNORECASE):
             return await message.reply_text(
-                "❌ <b>This doesn't look like a direct MP4 URL.</b>\n\n"
+                SYM_OFF + " <b>This doesn't look like a direct MP4 URL.</b>\n\n"
                 "Please send a direct <code>.mp4</code> link."
             )
 
@@ -1009,7 +1019,7 @@ async def createpost_input(_, message: Message):
             await _clear_session(user_id)
             return
 
-        await message.reply_text("⏳ <b>Cʀᴇᴀᴛɪɴɢ Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ...</b>")
+        await message.reply_text(SYM_PROGRESS + " <b>Cʀᴇᴀᴛɪɴɢ Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ...</b>")
 
         try:
             visible_text = session["hidden_text"]
@@ -1024,7 +1034,7 @@ async def createpost_input(_, message: Message):
             )
 
             await message.reply_text(
-                "✅ <b>Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ Pᴏsᴛ Cʀᴇᴀᴛᴇᴅ.</b>"
+                SYM_ON + " <b>Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ Pᴏsᴛ Cʀᴇᴀᴛᴇᴅ.</b>"
             )
             # Centralized logger — Create Post activity.
             with suppress(Exception):
@@ -1034,7 +1044,7 @@ async def createpost_input(_, message: Message):
 
         except Exception as exc:
             await message.reply_text(
-                "❌ <b>Fᴀɪʟᴇᴅ Tᴏ Cʀᴇᴀᴛᴇ Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ.</b>\n\n"
+                SYM_OFF + " <b>Fᴀɪʟᴇᴅ Tᴏ Cʀᴇᴀᴛᴇ Hɪᴅᴅᴇɴ Pʀᴇᴠɪᴇᴡ.</b>\n\n"
                 f"<code>{type(exc).__name__}: {str(exc)[:700]}</code>"
             )
 
@@ -1079,7 +1089,7 @@ async def createpost_input(_, message: Message):
         })
 
         await message.reply_text(
-            f"<b>✅ User:</b> <a href='tg://user?id={target_user.id}'>{_escape_html_text(name)}</a>\n\n"
+            f"<b>✓ User:</b> <a href='tg://user?id={target_user.id}'>{_escape_html_text(name)}</a>\n\n"
             "<b>3/5 — Cʜᴏᴏsᴇ Bᴜᴛᴛᴏɴ Cᴏʟᴏᴜʀ</b>",
             reply_markup=_colour_menu(),
         )
@@ -1093,14 +1103,14 @@ async def createpost_input(_, message: Message):
         elif raw:
             if not re.match(r"^https?://\S+$", raw, re.IGNORECASE):
                 return await message.reply_text(
-                    "❌ <b>Invalid image URL.</b>\n\n"
+                    SYM_OFF + " <b>Invalid image URL.</b>\n\n"
                     "Send a direct image URL or upload the image as a Telegram photo."
                 )
             photo = raw
 
         if not photo:
             return await message.reply_text(
-                "❌ <b>No photo received.</b>\n\n"
+                SYM_OFF + " <b>No photo received.</b>\n\n"
                 "Please send a photo or direct image URL."
             )
 
@@ -1125,7 +1135,7 @@ async def createpost_input(_, message: Message):
             await _clear_session(user_id)
             return
 
-        await message.reply_text("⏳ <b>Cʀᴇᴀᴛɪɴɢ Yᴏᴜʀ Pᴏsᴛ...</b>")
+        await message.reply_text(SYM_PROGRESS + " <b>Cʀᴇᴀᴛɪɴɢ Yᴏᴜʀ Pᴏsᴛ...</b>")
 
         try:
             # Recover the target user: prefer the in-memory User object
@@ -1199,7 +1209,7 @@ async def createpost_input(_, message: Message):
             )
 
             await message.reply_text(
-                "✅ <b>Pᴏsᴛ Cʀᴇᴀᴛᴇᴅ Sᴜᴄᴄᴇssғᴜʟʟʏ.</b>"
+                SYM_ON + " <b>Pᴏsᴛ Cʀᴇᴀᴛᴇᴅ Sᴜᴄᴄᴇssғᴜʟʟʏ.</b>"
             )
             # Centralized logger — Create Post activity.
             with suppress(Exception):
@@ -1212,7 +1222,7 @@ async def createpost_input(_, message: Message):
 
         except Exception as exc:
             await message.reply_text(
-                "❌ <b>Fᴀɪʟᴇᴅ Tᴏ Cʀᴇᴀᴛᴇ Tʜᴇ Pᴏsᴛ.</b>\n\n"
+                SYM_OFF + " <b>Fᴀɪʟᴇᴅ Tᴏ Cʀᴇᴀᴛᴇ Tʜᴇ Pᴏsᴛ.</b>\n\n"
                 f"<code>{type(exc).__name__}: {str(exc)[:700]}</code>"
             )
 

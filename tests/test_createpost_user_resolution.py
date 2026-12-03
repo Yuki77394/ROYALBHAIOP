@@ -26,6 +26,8 @@ from typing import Dict, List, Optional
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+
+from SWAGGYMUSIC.utils.text_style import small_caps
 from pyrogram import Client, enums, raw, types
 from pyrogram.enums import ButtonStyle, ChatMemberStatus, ChatType
 from pyrogram.errors import (
@@ -708,7 +710,7 @@ class TestCreatePostRegression:
         await cp._save_session(uid, {"step": "chat_id", "post_type": "normal"})
         msg = make_message(uid, "not-a-number")
         await cp.createpost_input(None, msg)
-        assert "Invalid Channel ID" in replies(msg)[0]
+        assert small_caps("Invalid Channel ID") in replies(msg)[0]
         assert (await cp._get_session(uid))["step"] == "chat_id"
         await cp._clear_session(uid)
 

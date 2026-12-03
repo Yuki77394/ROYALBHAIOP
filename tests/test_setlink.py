@@ -21,6 +21,10 @@ from typing import List, Optional
 from unittest.mock import AsyncMock
 
 import pytest
+
+from SWAGGYMUSIC.utils.channel_resolution import CHANNEL_INPUT_PROMPT
+from SWAGGYMUSIC.utils.text_style import (LBL_DISABLED, LBL_ENABLED,
+                                          LBL_STATUS, small_caps)
 from gap_harness import (FakeBotChannel, at, enable_delay, enable_gap,
                          job_count, new_album_id, settings, tg_post)
 from pyrogram import types
@@ -358,7 +362,7 @@ class TestUnauthorized:
         ch = channel
         query = cb_factory(user_id=4343, data=f"setlink:enable:{ch.chat_id}")
         await setlink_mod.setlink_callback(app, query)
-        query.answer.assert_any_call("Setup expired. Use /setlink again.", show_alert=True)
+        query.answer.assert_any_call(small_caps("Setup expired. Use") + " /setlink " + small_caps("again."), show_alert=True)
         doc = await settings(ch.chat_id)
         assert not doc.get("link_filter_enabled")
 
@@ -573,7 +577,7 @@ class TestPrivateWizard:
         start_msg.reply_text = AsyncMock()
         await setlink_mod.setlink_private_start(app, start_msg)
         assert user_id in setlink_mod.SESSIONS
-        assert "SETDELAY CONFIGURATION" in start_msg.reply_text.await_args.args[0]
+        assert CHANNEL_INPUT_PROMPT in start_msg.reply_text.await_args.args[0]
 
         app.get_chat = AsyncMock(return_value=_channel_obj(ch.chat_id))
         app.get_chat_member = AsyncMock(return_value=_admin_member())
@@ -582,7 +586,7 @@ class TestPrivateWizard:
         input_msg.reply_text = AsyncMock()
         await setlink_mod.setlink_channel_input(app, input_msg)
         status_text = input_msg.reply_text.await_args.args[0]
-        assert "<b>Current status:</b> OFF 🔴" in status_text
+        assert f"<b>{LBL_STATUS}:</b> {LBL_DISABLED}" in status_text
 
         # ENABLE pressed
         query = cb_factory(user_id=user_id,
@@ -594,7 +598,7 @@ class TestPrivateWizard:
         assert user_id in setlink_mod.SESSIONS
         assert setlink_mod.SESSIONS[user_id]["step"] == "action"
         query.message.edit_text.assert_awaited()
-        assert "LINK RESTRICTION ENABLED 🟢" in query.message.edit_text.await_args.args[0]
+        assert small_caps("Link Restriction Enabled") in query.message.edit_text.await_args.args[0]
 
     async def test_disable_button_disables_an_enabled_channel(self, channel, cb_factory):
         ch = channel
@@ -606,14 +610,14 @@ class TestPrivateWizard:
         input_msg = _private_msg(user_id, text=str(ch.chat_id))
         input_msg.reply_text = AsyncMock()
         await setlink_mod.setlink_channel_input(app, input_msg)
-        assert "<b>Current status:</b> ON 🟢" in input_msg.reply_text.await_args.args[0]
+        assert f"<b>{LBL_STATUS}:</b> {LBL_ENABLED}" in input_msg.reply_text.await_args.args[0]
 
         query = cb_factory(user_id=user_id,
                            data=f"setlink:disable:{ch.chat_id}")
         await setlink_mod.setlink_callback(app, query)
         doc = await settings(ch.chat_id)
         assert not doc.get("link_filter_enabled")
-        assert "LINK RESTRICTION DISABLED 🔴" in query.message.edit_text.await_args.args[0]
+        assert small_caps("Link Restriction Disabled") in query.message.edit_text.await_args.args[0]
 
     async def test_cancel_clears_the_session(self, channel, cb_factory):
         user_id = 5252
@@ -629,7 +633,7 @@ class TestPrivateWizard:
         msg = _private_msg(user_id, text="not-a-number")
         msg.reply_text = AsyncMock()
         await setlink_mod.setlink_channel_input(app, msg)
-        assert "Invalid Channel ID" in msg.reply_text.await_args.args[0]
+        assert small_caps("Invalid Channel ID") in msg.reply_text.await_args.args[0]
         assert user_id in setlink_mod.SESSIONS     # session kept for a retry
 
 

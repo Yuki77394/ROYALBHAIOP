@@ -10,9 +10,9 @@ and the bot's reply auto-deletes after 120 seconds).
     /bannedwords
         → enter the Channel ID
         → status menu:
-            🟢 ENABLE / 🔴 DISABLE
-            ➕ ADD WORDS / ➖ REMOVE WORD / 📋 VIEW LIST
-            ❌ CANCEL
+            ENABLE / DISABLE
+            ADD WORDS / REMOVE WORD / VIEW LIST
+            CANCEL
 
 The wizard verifies that the user is an admin of the target channel
 (utils/permissions.verify_channel_admin — re-verified on every button
@@ -40,7 +40,7 @@ wizard even while ``spam`` is banned.
 DELETION + LOGGER: deletions go through the shared flow
 (``archive_deletion`` → delete → ``mark_deletion_result``); the
 centralized logger (SWAGGYMUSIC.utils.logger) turns every confirmed
-deletion into one "🗑️ POST DELETED" event with the matched word in the
+deletion into one "POST DELETED" event with the matched word in the
 reason line — "Do not claim a post was deleted unless Telegram confirms
 the deletion": FloodWait retries and failures are reported separately.
 
@@ -91,6 +91,24 @@ from SWAGGYMUSIC.utils.channel_resolution import (
     CHANNEL_INPUT_PROMPT,
     ChannelResolutionError,
     resolve_channel_input,
+)
+from SWAGGYMUSIC.utils.text_style import (
+    BTN_BACK,
+    BTN_CANCEL,
+    BTN_DISABLE,
+    BTN_ENABLE,
+    LBL_CHANNEL,
+    LBL_CHANNEL_ID,
+    LBL_DISABLED,
+    LBL_ENABLED,
+    LBL_STATUS,
+    SYM_ADD,
+    SYM_LIST,
+    SYM_OFF,
+    SYM_ON,
+    SYM_REMOVE,
+    SYM_WARN,
+    small_caps,
 )
 
 log = LOGGER(__name__)
@@ -191,26 +209,26 @@ async def _get_chat(channel_id: int):
 
 def _cancel_menu():
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel",
+        InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel",
                              style=ButtonStyle.DANGER),
     ]])
 
 
 def _back_menu(channel_id: int):
-    """A single ⬅️ BACK row — returns to the Banned Words status menu."""
+    """A single BACK row — returns to the Banned Words status menu."""
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+        InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                              style=ButtonStyle.PRIMARY),
     ]])
 
 
 def _back_cancel_menu(channel_id: int):
-    """⬅️ BACK + ❌ CANCEL — Back reopens the status menu; Cancel ends the wizard."""
+    """BACK + CANCEL — Back reopens the status menu; Cancel ends the wizard."""
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+            InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel",
+            InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel",
                                  style=ButtonStyle.DANGER),
         ],
     ])
@@ -219,48 +237,50 @@ def _back_cancel_menu(channel_id: int):
 def _menu(channel_id: int):
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("🟢 ENABLE", callback_data=f"{PREFIX}:enable:{channel_id}",
+            InlineKeyboardButton(BTN_ENABLE, callback_data=f"{PREFIX}:enable:{channel_id}",
                                  style=ButtonStyle.SUCCESS),
-            InlineKeyboardButton("🔴 DISABLE", callback_data=f"{PREFIX}:disable:{channel_id}",
+            InlineKeyboardButton(BTN_DISABLE, callback_data=f"{PREFIX}:disable:{channel_id}",
                                  style=ButtonStyle.DANGER),
         ],
         [
-            InlineKeyboardButton("➕ ADD WORDS", callback_data=f"{PREFIX}:add:{channel_id}",
+            InlineKeyboardButton(SYM_ADD + " " + small_caps("Add Words"), callback_data=f"{PREFIX}:add:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("➖ REMOVE WORD", callback_data=f"{PREFIX}:remove:{channel_id}",
+            InlineKeyboardButton(SYM_REMOVE + " " + small_caps("Remove Word"), callback_data=f"{PREFIX}:remove:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
         ],
         [
-            InlineKeyboardButton("📋 VIEW LIST", callback_data=f"{PREFIX}:view:{channel_id}",
+            InlineKeyboardButton(SYM_LIST + " " + small_caps("View List"), callback_data=f"{PREFIX}:view:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("🗑 CLEAR LIST", callback_data=f"{PREFIX}:clear:{channel_id}",
+            InlineKeyboardButton(SYM_REMOVE + " " + small_caps("Clear List"), callback_data=f"{PREFIX}:clear:{channel_id}",
                                  style=ButtonStyle.DANGER),
         ],
         [
-            InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+            InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel",
+            InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel",
                                  style=ButtonStyle.DANGER),
         ],
     ])
 
 
 _FEATURE_TEXT = (
-    "🤬 <b>Banned:</b> posts, captions and edited posts containing a "
+    SYM_WARN + " <b>" + small_caps("Banned") + ":</b> "
+    + small_caps("posts, captions and edited posts containing a "
     "configured banned word or phrase (case-insensitive, whole-word "
-    "matching — banned <code>cross</code> never matches <code>crossed</code>).\n\n"
-    "✅ <b>Kept:</b> posts without any banned word.\n\n"
-    "<i>A media album containing a banned word is deleted whole; service "
-    "messages are never touched.</i>"
+    "matching — banned <code>cross</code> never matches <code>crossed</code>).") + "\n\n"
+    + SYM_ON + " <b>" + small_caps("Kept") + ":</b> " + small_caps("posts without any banned word.") + "\n\n"
+    + "<i>" + small_caps("A media album containing a banned word is deleted whole; service "
+    "messages are never touched.") + "</i>"
 )
 
 
 def _status_line(enabled: bool, words: list) -> str:
-    state = "ON 🟢" if enabled else "OFF 🔴"
+    state = (LBL_ENABLED if enabled else LBL_DISABLED)
     shown = ", ".join(f'"{w}"' for w in words[:15])
     if len(words) > 15:
-        shown += f" (+{len(words) - 15} more)"
-    return f"🤬 <b>Current status:</b> {state}\n🗂 <b>Banned words ({len(words)}):</b> {shown or '—'}"
+        shown += f" (+{len(words) - 15} " + small_caps("more") + ")"
+    return (f"<b>{LBL_STATUS}:</b> {state}\n"
+            f"<b>{small_caps('Banned words')} ({len(words)}):</b> {shown or '—'}")
 
 
 @app.on_message(filters.command(["bannedwords"]) & filters.private)
@@ -276,7 +296,7 @@ async def bannedwords_private_start(_, message: Message):
 
 
 async def _render_status(query: CallbackQuery, channel_id: int) -> None:
-    """Re-render the Banned Words status screen (the ⬅️ BACK target).
+    """Re-render the Banned Words status screen (the BACK target).
 
     The selected channel and the wizard session are PRESERVED — the
     command is not restarted and the channel is not asked for again.
@@ -294,13 +314,13 @@ async def _render_status(query: CallbackQuery, channel_id: int) -> None:
     chat = await _get_chat(channel_id)
     title = getattr(chat, "title", None) or "Channel"
     await query.message.edit_text(
-        f"📌 <b>Channel:</b> {title}\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
+        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
         + _status_line(enabled, words)
-        + ("\n\n⚠️ I need the <b>Delete Messages</b> admin right in that "
-           "channel before this filter can work."
+        + ("\n\n" + SYM_WARN + " " + small_caps("I need the <b>Delete Messages</b> admin right in that "
+           "channel before this filter can work.")
            if not await _bot_can_delete(channel_id) else "")
-        + "\n\nChoose an action:",
+        + "\n\n" + small_caps("Choose an action") + ":",
         reply_markup=_menu(channel_id),
     )
 
@@ -317,27 +337,27 @@ async def bannedwords_callback(_, query: CallbackQuery):
         SESSIONS.pop(user_id, None)
         await query.answer("Cancelled")
         with suppress(Exception):
-            await query.message.edit_text("❌ Configuration cancelled.")
+            await query.message.edit_text(SYM_OFF + " " + small_caps("Configuration cancelled."))
         return
 
     if len(parts) != 3 or parts[1] not in {"enable", "disable", "add", "remove", "view", "clear", "back"}:
-        return await query.answer("Invalid option.", show_alert=True)
+        return await query.answer(small_caps("Invalid option."), show_alert=True)
     try:
         channel_id = int(parts[2])
     except ValueError:
-        return await query.answer("Invalid Channel ID.", show_alert=True)
+        return await query.answer(small_caps("Invalid Channel ID."), show_alert=True)
 
     session = SESSIONS.get(user_id)
     if not session or session.get("channel_id") != channel_id:
         return await query.answer(
-            "Setup expired. Use /bannedwords again.", show_alert=True,
+            small_caps("Setup expired. Use") + " /bannedwords " + small_caps("again."), show_alert=True,
         )
 
     # Never trust the UI: the admin right is re-verified on every press.
     ok, reason = await verify_channel_admin(channel_id, user_id)
     if not ok:
         SESSIONS.pop(user_id, None)
-        await query.answer("You cannot manage this channel.", show_alert=True)
+        await query.answer(small_caps("You cannot manage this channel."), show_alert=True)
         with suppress(Exception):
             await query.message.edit_text(reason)
         return
@@ -363,21 +383,21 @@ async def bannedwords_callback(_, query: CallbackQuery):
             with suppress(Exception):
                 if enabled:
                     await query.message.edit_text(
-                        f"🤬 <b>BANNED WORDS ENABLED 🟢</b>\n\n"
-                        f"📌 <b>Channel:</b> {title}\n"
-                        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                        SYM_ON + " <b>" + small_caps("Banned Words Enabled") + "</b>\n\n"
+                        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                         + _FEATURE_TEXT + "\n\n"
                         + _status_line(True, words) + "\n\n"
-                        + "<i>Prohibited posts are deleted automatically.</i>",
+                        + "<i>" + small_caps("Prohibited posts are deleted automatically.") + "</i>",
                         reply_markup=_back_menu(channel_id),
                     )
                 else:
                     await query.message.edit_text(
-                        f"🤬 <b>BANNED WORDS DISABLED 🔴</b>\n\n"
-                        f"📌 <b>Channel:</b> {title}\n"
-                        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
-                        "The filter is now turned off — posts containing "
-                        "banned words are no longer deleted.\n\n"
+                        SYM_OFF + " <b>" + small_caps("Banned Words Disabled") + "</b>\n\n"
+                        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
+                        + small_caps("The filter is now turned off — posts containing "
+                        "banned words are no longer deleted.") + "\n\n"
                         + _status_line(False, words),
                         reply_markup=_back_menu(channel_id),
                     )
@@ -388,23 +408,23 @@ async def bannedwords_callback(_, query: CallbackQuery):
                         "ENABLED" if enabled else "DISABLED",
                         source="PRIVATE CHAT", total=len(words),
                     )
-            # Keep the wizard alive so ⬅️ BACK reopens the status menu.
+            # Keep the wizard alive so BACK reopens the status menu.
             SESSIONS[user_id] = {"step": "action", "channel_id": channel_id}
         except Exception as exc:
             log.warning("bannedwords toggle failed for %s: %s", channel_id, exc)
-            await query.answer("Could not update settings.", show_alert=True)
+            await query.answer(small_caps("Could not update settings."), show_alert=True)
         return
 
     # ─── ADD WORDS ────────────────────────────────────────────────
     if action == "add":
         session["step"] = "add_words"
-        await query.answer("Add words")
+        await query.answer(small_caps("Add words"))
         with suppress(Exception):
             await query.message.edit_text(
-                "➕ <b>ADD BANNED WORDS</b>\n\n"
-                "Send one or more words or phrases.\n"
-                "Separate entries with <b>commas</b> or <b>new lines</b>.\n\n"
-                "<i>Example:</i> <code>cross, free money, buy now</code>",
+                SYM_ADD + " <b>" + small_caps("Add Banned Words") + "</b>\n\n"
+                + small_caps("Send one or more words or phrases.") + "\n"
+                + small_caps("Separate entries with <b>commas</b> or <b>new lines</b>.") + "\n\n"
+                + "<i>" + small_caps("Example") + ":</i> <code>cross, free money, buy now</code>",
                 reply_markup=_back_cancel_menu(channel_id),
             )
         return
@@ -412,12 +432,12 @@ async def bannedwords_callback(_, query: CallbackQuery):
     # ─── REMOVE WORD ──────────────────────────────────────────────
     if action == "remove":
         session["step"] = "remove_word"
-        await query.answer("Remove a word")
+        await query.answer(small_caps("Remove a word"))
         with suppress(Exception):
             words = await get_banned_words(channel_id)
             await query.message.edit_text(
-                "➖ <b>REMOVE BANNED WORD</b>\n\n"
-                "Send the exact word or phrase to remove.\n\n"
+                SYM_REMOVE + " <b>" + small_caps("Remove Banned Word") + "</b>\n\n"
+                + small_caps("Send the exact word or phrase to remove.") + "\n\n"
                 + _status_line(True, words),
                 reply_markup=_back_cancel_menu(channel_id),
             )
@@ -433,9 +453,9 @@ async def bannedwords_callback(_, query: CallbackQuery):
         enabled = bool(current and current.get("banned_words_enabled"))
         with suppress(Exception):
             await query.message.edit_text(
-                "📋 <b>BANNED WORDS LIST</b>\n\n"
-                f"📌 <b>Channel:</b> {title}\n"
-                f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                SYM_LIST + " <b>" + small_caps("Banned Words List") + "</b>\n\n"
+                f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                 + _status_line(enabled, words),
                 reply_markup=_menu(channel_id),
             )
@@ -452,9 +472,9 @@ async def bannedwords_callback(_, query: CallbackQuery):
             )
             enabled = bool(current and current.get("banned_words_enabled"))
             await query.message.edit_text(
-                "🗑 <b>BANNED WORDS LIST CLEARED</b>\n\n"
-                f"📌 <b>Channel:</b> {title}\n"
-                f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                SYM_REMOVE + " <b>" + small_caps("Banned Words List Cleared") + "</b>\n\n"
+                f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                 + _status_line(enabled, words),
                 reply_markup=_menu(channel_id),
             )
@@ -511,13 +531,13 @@ async def bannedwords_channel_input(_, message: Message):
         chat = await _get_chat(channel_id)
         title = getattr(chat, "title", None) or "Channel"
         await message.reply_text(
-            f"📌 <b>Channel:</b> {title}\n"
-            f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
+            f"<b>{LBL_CHANNEL}:</b> {title}\n"
+            f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
             + _status_line(enabled, words)
-            + ("\n\n⚠️ I need the <b>Delete Messages</b> admin right in that "
-               "channel before this filter can work."
+            + ("\n\n" + SYM_WARN + " " + small_caps("I need the <b>Delete Messages</b> admin right in that "
+               "channel before this filter can work.")
                if not await _bot_can_delete(channel_id) else "")
-            + "\n\nChoose an action:",
+            + "\n\n" + small_caps("Choose an action") + ":",
             reply_markup=_menu(channel_id),
         )
         return
@@ -526,12 +546,11 @@ async def bannedwords_channel_input(_, message: Message):
     if step == "add_words":
         if channel_id is None:
             SESSIONS.pop(message.from_user.id, None)
-            return await message.reply_text("❌ Setup expired. Use /bannedwords again.")
+            return await message.reply_text(SYM_OFF + " " + small_caps("Setup expired. Use") + " /bannedwords " + small_caps("again."))
         entries = [part.strip() for part in re.split(r"[,\n]", raw) if part.strip()]
         if not entries:
             return await message.reply_text(
-                "❌ Send one or more words or phrases, separated by commas "
-                "or new lines.",
+                SYM_OFF + " " + small_caps("Send one or more words or phrases, separated by commas or new lines."),
                 reply_markup=_back_cancel_menu(channel_id),
             )
         added, skipped = await add_banned_words(channel_id, entries)
@@ -540,9 +559,9 @@ async def bannedwords_channel_input(_, message: Message):
         added_line = ", ".join(f'"{w}"' for w in added[:15]) or "—"
         skipped_line = ", ".join(f'"{s}"' for s in skipped[:15]) or "—"
         await message.reply_text(
-            "✅ <b>WORDS ADDED</b>\n\n"
-            f"➕ <b>Added ({len(added)}):</b> {added_line}\n"
-            f"⏭ <b>Skipped — duplicate or invalid ({len(skipped)}):</b> {skipped_line}\n\n"
+            SYM_ON + " <b>" + small_caps("Words Added") + "</b>\n\n"
+            f"<b>{SYM_ADD} {small_caps('Added')} ({len(added)}):</b> {added_line}\n"
+            f"<b>{SYM_REMOVE} {small_caps('Skipped — duplicate or invalid')} ({len(skipped)}):</b> {skipped_line}\n\n"
             + _status_line(True, words),
             reply_markup=_menu(channel_id),
         )
@@ -558,13 +577,13 @@ async def bannedwords_channel_input(_, message: Message):
     if step == "remove_word":
         if channel_id is None:
             SESSIONS.pop(message.from_user.id, None)
-            return await message.reply_text("❌ Setup expired. Use /bannedwords again.")
+            return await message.reply_text(SYM_OFF + " " + small_caps("Setup expired. Use") + " /bannedwords " + small_caps("again."))
         removed = await remove_banned_word(channel_id, raw)
         words = await get_banned_words(channel_id)
         chat = await _get_chat(channel_id)
         if removed:
             await message.reply_text(
-                f"✅ <b>REMOVED:</b> \"{raw.strip()[:64]}\"\n\n"
+                SYM_ON + f" <b>{small_caps('Removed')}:</b> \"{raw.strip()[:64]}\"\n\n"
                 + _status_line(True, words),
                 reply_markup=_menu(channel_id),
             )
@@ -575,7 +594,7 @@ async def bannedwords_channel_input(_, message: Message):
                 )
         else:
             await message.reply_text(
-                "❌ That word is not on the banned list.\n\n"
+                SYM_OFF + " " + small_caps("That word is not on the banned list.") + "\n\n"
                 + _status_line(True, words),
                 reply_markup=_menu(channel_id),
             )

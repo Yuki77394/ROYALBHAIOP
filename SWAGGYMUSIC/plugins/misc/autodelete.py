@@ -1698,7 +1698,7 @@ async def setdelay_handler(_, message: Message):
     #   3. Do NOT modify MongoDB.
     #   4. Do NOT create an activity log.
     # The ONLY way to disable SETDELAY is via the bot's private chat:
-    #   /setdelay → Channel ID → 🔴 DISABLE
+    #   /setdelay → Channel ID → DISABLE
     if value.lower() == "off":
         await _delete_command_message(message, reason="COMMAND_CLEANUP_SETDELAY_OFF")
         return
@@ -1796,7 +1796,7 @@ async def setgap_handler(_, message: Message):
     #   3. Do NOT modify MongoDB.
     #   4. Do NOT create an activity log.
     # The ONLY way to disable SETGAP is via the bot's private chat:
-    #   /setgap → Channel ID → 🔴 DISABLE
+    #   /setgap → Channel ID → DISABLE
     if value.lower() == "off":
         await _delete_command_message(message, reason="COMMAND_CLEANUP_SETGAP_OFF")
         return

@@ -37,6 +37,23 @@ from SWAGGYMUSIC.utils.channel_resolution import (
     ChannelResolutionError,
     resolve_channel_input,
 )
+from SWAGGYMUSIC.utils.text_style import (
+    BTN_BACK,
+    BTN_CANCEL,
+    BTN_DISABLE,
+    BTN_ENABLE,
+    LBL_CHANNEL,
+    LBL_CHANNEL_ID,
+    LBL_DISABLED,
+    LBL_ENABLED,
+    LBL_OFF,
+    LBL_ON,
+    LBL_STATUS,
+    SYM_OFF,
+    SYM_ON,
+    SYM_WARN,
+    small_caps,
+)
 
 log = LOGGER(__name__)
 PREFIX = "setanonymous"
@@ -47,30 +64,29 @@ LOCK = asyncio.Lock()
 def _menu(channel_id: int):
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("🟢 ENABLE", callback_data=f"{PREFIX}:enable:{channel_id}", style=ButtonStyle.SUCCESS),
-            InlineKeyboardButton("🔴 DISABLE", callback_data=f"{PREFIX}:disable:{channel_id}", style=ButtonStyle.DANGER),
+            InlineKeyboardButton(BTN_ENABLE, callback_data=f"{PREFIX}:enable:{channel_id}", style=ButtonStyle.SUCCESS),
+            InlineKeyboardButton(BTN_DISABLE, callback_data=f"{PREFIX}:disable:{channel_id}", style=ButtonStyle.DANGER),
         ],
         [
-            InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+            InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)],
+            InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)],
     ])
 
 
 def _cancel_menu():
-    return InlineKeyboardMarkup([[InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)]])
+    return InlineKeyboardMarkup([[InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel", style=ButtonStyle.DANGER)]])
 
 
 def _back_menu(channel_id: int):
-    """A single ⬅️ BACK row — reopens the status menu without re-asking."""
-    return InlineKeyboardMarkup([[
-        InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:status:{channel_id}",
+    """A single BACK row — reopens the status menu without re-asking."""
+    return InlineKeyboardMarkup([[        InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:status:{channel_id}",
                              style=ButtonStyle.PRIMARY),
     ]])
 
 
 async def _render_status(query: CallbackQuery, channel_id: int) -> None:
-    """Re-render the status menu (the ⬅️ BACK target of the results).
+    """Re-render the status menu (the BACK target of the results).
 
     The selected channel and the wizard session are PRESERVED — the
     command is not restarted and the channel is not asked for again.
@@ -81,16 +97,16 @@ async def _render_status(query: CallbackQuery, channel_id: int) -> None:
         session["step"] = "action"
     current = await settings_db.find_one({"chat_id": channel_id})
     enabled = bool(current and current.get("anonymous_filter_enabled"))
-    state = "ON 🟢" if enabled else "OFF 🔴"
+    state = LBL_ON if enabled else LBL_OFF
     chat = None
     with suppress(Exception):
         chat = await app.get_chat(channel_id)
     title = getattr(chat, "title", None) or "Channel"
     await query.message.edit_text(
-        f"📌 <b>Channel:</b> {title}\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
-        f"🛡️ <b>Current status:</b> {state}"
-        + "\n\nChoose an action:",
+        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
+        f"<b>{LBL_STATUS}:</b> {state}"
+        + "\n\n" + small_caps("Choose an action") + ":",
         reply_markup=_menu(channel_id),
     )
 
@@ -98,25 +114,29 @@ async def _render_status(query: CallbackQuery, channel_id: int) -> None:
 # What the protection does in each of Telegram's channel posting modes.
 _MODE_LINES = {
     anonymous_policy.MODE_ANONYMOUS: (
-        "✍️ <b>Sign Messages:</b> OFF — Telegram publishes every post as the channel "
-        "and hides who wrote it."
+        "<b>" + small_caps("Sign Messages") + ":</b> " + small_caps(
+        "OFF — Telegram publishes every post as the channel "
+        "and hides who wrote it.")
     ),
     anonymous_policy.MODE_SIGNATURES: (
-        "✍️ <b>Sign Messages:</b> ON — posts signed with an admin's name are kept; "
-        "unsigned posts are deleted."
+        "<b>" + small_caps("Sign Messages") + ":</b> " + small_caps(
+        "ON — posts signed with an admin's name are kept; "
+        "unsigned posts are deleted.")
     ),
     anonymous_policy.MODE_PROFILES: (
-        "✍️ <b>Sign Messages + Authors' Profiles:</b> ON — posts sent as an admin's own "
-        "profile are kept; posts sent as the channel or as another channel are deleted."
+        "<b>" + small_caps("Sign Messages + Authors' Profiles") + ":</b> " + small_caps(
+        "ON — posts sent as an admin's own "
+        "profile are kept; posts sent as the channel or as another channel are deleted.")
     ),
 }
 _SIGN_MESSAGES_OFF = (
-    "⚠️ <b>Sign Messages is OFF in this channel.</b>\n\n"
+    SYM_WARN + " <b>" + small_caps("Sign Messages is OFF in this channel") + ".</b>\n\n"
+    + small_caps(
     "Telegram then publishes every post as the channel and hides who wrote it, so the "
     "bot cannot tell your own posts from anonymous ones — protection would delete "
-    "<b>every post</b>, yours included.\n\n"
-    "Turn on <b>Channel settings → Sign Messages</b> (optionally <b>Show Authors' "
-    "Profiles</b>), then enable protection again."
+    "<b>every post</b>, yours included.") + "\n\n"
+    + small_caps("Turn on <b>Channel settings → Sign Messages</b> (optionally <b>Show Authors' "
+    "Profiles</b>), then enable protection again.")
 )
 
 # Channels already warned (in this process) that Sign Messages is off.
@@ -169,31 +189,31 @@ async def setanonymous_callback(_, query: CallbackQuery):
         SESSIONS.pop(user_id, None)
         await query.answer("Cancelled")
         with suppress(Exception):
-            await query.message.edit_text("❌ Configuration cancelled.")
+            await query.message.edit_text(SYM_OFF + " " + small_caps("Configuration cancelled."))
         return
 
     parts = data.split(":")
     if len(parts) != 3 or parts[1] not in {"enable", "disable", "back", "status"}:
-        return await query.answer("Invalid option.", show_alert=True)
+        return await query.answer(small_caps("Invalid option."), show_alert=True)
     try:
         channel_id = int(parts[2])
     except ValueError:
-        return await query.answer("Invalid Channel ID.", show_alert=True)
+        return await query.answer(small_caps("Invalid Channel ID."), show_alert=True)
 
     session = SESSIONS.get(user_id)
     if not session or session.get("channel_id") != channel_id:
-        return await query.answer("Setup expired. Use /setanonymous again.", show_alert=True)
+        return await query.answer(small_caps("Setup expired. Use") + " /setanonymous " + small_caps("again."), show_alert=True)
 
     ok, reason = await verify_channel_admin(channel_id, user_id)
     if not ok:
         SESSIONS.pop(user_id, None)
-        await query.answer("You cannot manage this channel.", show_alert=True)
+        await query.answer(small_caps("You cannot manage this channel."), show_alert=True)
         with suppress(Exception):
             await query.message.edit_text(reason)
         return
 
 
-    # ⬅️ BACK navigation — never a cancel: Back returns to the previous
+    # BACK navigation — never a cancel: Back returns to the previous
     # step (the channel-selection prompt) and keeps the wizard alive;
     # "status" reopens the menu. Neither clears valid wizard state.
     if parts[1] in {"back", "status"}:
@@ -215,12 +235,12 @@ async def setanonymous_callback(_, query: CallbackQuery):
     if enabled and mode == anonymous_policy.MODE_ANONYMOUS:
         # Every post would be anonymous, so every post would be deleted.
         SESSIONS.pop(user_id, None)
-        await query.answer("Turn on Sign Messages in the channel first.", show_alert=True)
+        await query.answer(small_caps("Turn on Sign Messages in the channel first."), show_alert=True)
         with suppress(Exception):
             await query.message.edit_text(
-                f"🛡️ <b>ANONYMOUS POST PROTECTION NOT ENABLED</b>\n\n"
-                f"📌 <b>Channel:</b> {chat.title or 'Channel'}\n"
-                f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                SYM_OFF + " <b>" + small_caps("Anonymous Post Protection Not Enabled") + "</b>\n\n"
+                f"<b>{LBL_CHANNEL}:</b> {chat.title or 'Channel'}\n"
+                f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                 + _SIGN_MESSAGES_OFF
             )
         log.info("setanonymous enable refused for %s: Sign Messages is off", channel_id)
@@ -233,19 +253,20 @@ async def setanonymous_callback(_, query: CallbackQuery):
         )
         if chat is None:
             chat = await app.get_chat(channel_id)
-        status = "ENABLED 🟢" if enabled else "DISABLED 🔴"
+        status = LBL_ENABLED if enabled else LBL_DISABLED
         await query.answer("Saved")
         with suppress(Exception):
             await query.message.edit_text(
-                f"🛡️ <b>ANONYMOUS POST PROTECTION {status}</b>\n\n"
-                f"📌 <b>Channel:</b> {chat.title or 'Channel'}\n"
-                f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                (SYM_ON if enabled else SYM_OFF) + " <b>"
+                + small_caps("Anonymous Post Protection") + " " + status + "</b>\n\n"
+                f"<b>{LBL_CHANNEL}:</b> {chat.title or 'Channel'}\n"
+                f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                 + ((_MODE_LINES.get(mode) or (
-                    "Posts Telegram attributes to an admin (own profile, or signed with the admin's "
-                    "name) are kept; anonymous posts are deleted."
-                )) + "\n\n" if enabled else "Protection is now turned off.\n\n")
-                + "<i>Telegram does not reveal which admin is behind a signed or channel-identity post; "
-                "the bot never tries to identify them.</i>"
+                    small_caps("Posts Telegram attributes to an admin (own profile, or signed with the admin's "
+                    "name) are kept; anonymous posts are deleted.")
+                )) + "\n\n" if enabled else small_caps("Protection is now turned off.") + "\n\n")
+                + "<i>" + small_caps("Telegram does not reveal which admin is behind a signed or channel-identity post; "
+                "the bot never tries to identify them.") + "</i>"
             )
         # Centralized logger — Anonymous Post settings event.
         with suppress(Exception):
@@ -253,11 +274,11 @@ async def setanonymous_callback(_, query: CallbackQuery):
                 chat, query.from_user, "ENABLED" if enabled else "DISABLED",
                 source="PRIVATE CHAT",
             )
-        # Keep the wizard alive so ⬅️ BACK can reopen the menu.
+        # Keep the wizard alive so BACK can reopen the menu.
         SESSIONS[user_id] = {"step": "action", "channel_id": channel_id}
     except Exception as exc:
         log.warning("setanonymous update failed for %s: %s", channel_id, exc)
-        await query.answer("Could not update settings. Check bot permissions.", show_alert=True)
+        await query.answer(small_caps("Could not update settings. Check bot permissions."), show_alert=True)
 
 
 @app.on_message(
@@ -291,29 +312,29 @@ async def setanonymous_channel_input(_, message: Message):
         privileges = getattr(member, "privileges", None)
         if member.status != ChatMemberStatus.OWNER and not (privileges and privileges.can_delete_messages):
             SESSIONS.pop(message.from_user.id, None)
-            return await message.reply_text("❌ I must be an admin with <b>Delete Messages</b> permission in that channel.")
+            return await message.reply_text(SYM_OFF + " " + small_caps("I must be an admin with <b>Delete Messages</b> permission in that channel."))
     except Exception:
         SESSIONS.pop(message.from_user.id, None)
-        return await message.reply_text("❌ I cannot access that channel or I lack admin/Delete Messages permission. Add me as an admin and try again.")
+        return await message.reply_text(SYM_OFF + " " + small_caps("I cannot access that channel or I lack admin/Delete Messages permission. Add me as an admin and try again."))
 
     session.update({"step": "action", "channel_id": channel_id})
     current = await settings_db.find_one({"chat_id": channel_id})
     enabled = bool(current and current.get("anonymous_filter_enabled"))
-    state = "ON 🟢" if enabled else "OFF 🔴"
+    state = LBL_ON if enabled else LBL_OFF
     mode = anonymous_policy.channel_posting_mode(chat)
     mode_line = _MODE_LINES.get(mode)
     warning = ""
     if mode == anonymous_policy.MODE_ANONYMOUS:
-        warning = ("\n\n⚠️ <b>Protection deletes every post while Sign Messages is off.</b> "
-                   "Turn it on in Channel settings first." if enabled else
-                   "\n\n⚠️ Turn on <b>Sign Messages</b> in Channel settings before enabling.")
+        warning = ("\n\n" + SYM_WARN + " <b>" + small_caps("Protection deletes every post while Sign Messages is off") + ".</b> "
+                   + small_caps("Turn it on in Channel settings first.") if enabled else
+                   "\n\n" + SYM_WARN + " " + small_caps("Turn on <b>Sign Messages</b> in Channel settings before enabling."))
     await message.reply_text(
-        f"📌 <b>Channel:</b> {chat.title or 'Channel'}\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
-        f"🛡️ <b>Current status:</b> {state}"
+        f"<b>{LBL_CHANNEL}:</b> {chat.title or 'Channel'}\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
+        f"<b>{LBL_STATUS}:</b> {state}"
         + (f"\n{mode_line}" if mode_line else "")
         + warning
-        + "\n\nChoose an action:",
+        + "\n\n" + small_caps("Choose an action") + ":",
         reply_markup=_menu(channel_id),
     )
 

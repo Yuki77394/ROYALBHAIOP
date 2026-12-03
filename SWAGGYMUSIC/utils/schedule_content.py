@@ -66,6 +66,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from pyrogram import types
 from pyrogram.enums import MessageEntityType, MessageMediaType, ParseMode
 
+from SWAGGYMUSIC.utils.text_style import SYM_ITEM, small_caps
 from SWAGGYMUSIC.logging import LOGGER
 from SWAGGYMUSIC.utils.protection_phrase import has_radhe_radhe
 from SWAGGYMUSIC.utils.user_resolution import (UserResolutionError,
@@ -87,19 +88,19 @@ KIND_LABELS = {
     "voice": "Voice note",
 }
 KIND_ICONS = {
-    "text": "📝",
-    "photo": "🖼",
-    "video": "🎬",
-    "animation": "🎞",
-    "document": "📄",
-    "audio": "🎵",
-    "voice": "🎙",
+    "text": SYM_ITEM,
+    "photo": SYM_ITEM,
+    "video": SYM_ITEM,
+    "animation": SYM_ITEM,
+    "document": SYM_ITEM,
+    "audio": SYM_ITEM,
+    "voice": SYM_ITEM,
 }
 # Media that support a spoiler cover and the caption-above-media layout.
 _VISUAL_KINDS = ("photo", "video", "animation")
 
 UNSUPPORTED_TEXT = (
-    "❌ <b>This kind of message can't be scheduled.</b>\n\n"
+    "× <b>This kind of message can't be scheduled.</b>\n\n"
     "Send text, or ONE photo, video, GIF, document, audio or voice note "
     "(with an optional caption)."
 )
@@ -244,7 +245,7 @@ def extract_content(message: Any, *, plain_text: bool = False) -> Dict[str, Any]
             raise ContentError(UNSUPPORTED_TEXT)
         if utf16_len(text) > TEXT_LIMIT:
             raise ContentError(
-                f"❌ <b>The text is too long.</b>\n\nTelegram allows {TEXT_LIMIT} "
+                f"× <b>The text is too long.</b>\n\nTelegram allows {TEXT_LIMIT} "
                 "characters per post. Please shorten it and send it again."
             )
     else:
@@ -252,7 +253,7 @@ def extract_content(message: Any, *, plain_text: bool = False) -> Dict[str, Any]
         entities = getattr(message, "caption_entities", None)
         if utf16_len(text) > CAPTION_LIMIT:
             raise ContentError(
-                f"❌ <b>The caption is too long.</b>\n\nBots can post captions of "
+                f"× <b>The caption is too long.</b>\n\nBots can post captions of "
                 f"up to {CAPTION_LIMIT} characters. Please shorten it and send it again."
             )
 
@@ -303,21 +304,22 @@ def entity_counts(content: Dict[str, Any]) -> Tuple[int, int]:
 
 def kind_label(content: Dict[str, Any]) -> str:
     kind = content.get("kind", "text")
-    label = f"{KIND_ICONS.get(kind, '📝')} {KIND_LABELS.get(kind, 'Post')}"
+    label = f"{KIND_ICONS.get(kind, '◇')} {KIND_LABELS.get(kind, 'Post')}"
     if kind != "text" and (content.get("text") or "").strip():
-        label += " + caption"
+        label += " + " + small_caps("caption")
     return label
 
 
 def formatting_label(content: Dict[str, Any]) -> str:
     if content.get("plain_text"):
-        return "📋 Plain text (formatting removed)"
+        return small_caps("Plain text (formatting removed)")
     total, custom = entity_counts(content)
     if not total:
-        return "No formatting"
-    label = f"{total} formatting entit{'y' if total == 1 else 'ies'}"
+        return small_caps("No formatting")
+    label = f"{total} {small_caps('formatting')} " \
+        f"{small_caps('entity') if total == 1 else small_caps('entities')}"
     if custom:
-        label += f" ({custom} custom emoji)"
+        label += f" ({custom} {small_caps('custom emoji')})"
     return label
 
 
@@ -342,7 +344,7 @@ def preview_line(content: Dict[str, Any], limit: int = 32) -> str:
     kind = content.get("kind", "text")
     if kind == "text":
         return text or "(empty)"
-    label = f"{KIND_ICONS.get(kind, '📎')} {KIND_LABELS.get(kind, 'Media')}"
+    label = f"{KIND_ICONS.get(kind, '◇')} {KIND_LABELS.get(kind, 'Media')}"
     return f"{label} · {text}" if text else label
 
 

@@ -10,9 +10,9 @@ the bot's reply auto-deletes after 120 seconds).
     /approvalmode
         → enter the Channel ID
         → status menu:
-            🟢 ENABLE / 🔴 DISABLE
-            👥 ADD USERNAMES / ➖ REMOVE USERNAME / 📋 VIEW LIST
-            ❌ CANCEL
+            ENABLE / DISABLE
+            ADD USERNAMES / REMOVE USERNAME / VIEW LIST
+            CANCEL
 
 The wizard verifies that the user is an admin of the target channel
 (utils/permissions.verify_channel_admin — re-verified on every button
@@ -55,7 +55,7 @@ are never judged.
 
 DELETION + LOGGER: deletions go through the shared flow
 (``archive_deletion`` → delete → ``mark_deletion_result``); the
-centralized logger turns every confirmed deletion into one "🗑️ POST
+centralized logger turns every confirmed deletion into one "POST
 DELETED" event, and FloodWait retries / failures are reported
 separately — the log never claims a deletion Telegram did not confirm.
 
@@ -113,6 +113,25 @@ from SWAGGYMUSIC.utils.channel_resolution import (
     CHANNEL_INPUT_PROMPT,
     ChannelResolutionError,
     resolve_channel_input,
+)
+from SWAGGYMUSIC.utils.text_style import (
+    BTN_BACK,
+    BTN_CANCEL,
+    BTN_DISABLE,
+    BTN_ENABLE,
+    LBL_CHANNEL,
+    LBL_CHANNEL_ID,
+    LBL_DISABLED,
+    LBL_ENABLED,
+    LBL_STATUS,
+    SYM_ADD,
+    SYM_INFO,
+    SYM_LIST,
+    SYM_OFF,
+    SYM_ON,
+    SYM_REMOVE,
+    SYM_WARN,
+    small_caps,
 )
 
 log = LOGGER(__name__)
@@ -213,26 +232,26 @@ async def _get_chat(channel_id: int):
 
 def _cancel_menu():
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel",
+        InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel",
                              style=ButtonStyle.DANGER),
     ]])
 
 
 def _back_menu(channel_id: int):
-    """A single ⬅️ BACK row — returns to the Approval Mode status menu."""
+    """A single BACK row — returns to the Approval Mode status menu."""
     return InlineKeyboardMarkup([[
-        InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+        InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                              style=ButtonStyle.PRIMARY),
     ]])
 
 
 def _back_cancel_menu(channel_id: int):
-    """⬅️ BACK + ❌ CANCEL — Back reopens the status menu; Cancel ends the wizard."""
+    """BACK + CANCEL — Back reopens the status menu; Cancel ends the wizard."""
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+            InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel",
+            InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel",
                                  style=ButtonStyle.DANGER),
         ],
     ])
@@ -241,53 +260,55 @@ def _back_cancel_menu(channel_id: int):
 def _menu(channel_id: int):
     return InlineKeyboardMarkup([
         [
-            InlineKeyboardButton("🟢 ENABLE", callback_data=f"{PREFIX}:enable:{channel_id}",
+            InlineKeyboardButton(BTN_ENABLE, callback_data=f"{PREFIX}:enable:{channel_id}",
                                  style=ButtonStyle.SUCCESS),
-            InlineKeyboardButton("🔴 DISABLE", callback_data=f"{PREFIX}:disable:{channel_id}",
+            InlineKeyboardButton(BTN_DISABLE, callback_data=f"{PREFIX}:disable:{channel_id}",
                                  style=ButtonStyle.DANGER),
         ],
         [
-            InlineKeyboardButton("👥 ADD USERNAMES", callback_data=f"{PREFIX}:add:{channel_id}",
+            InlineKeyboardButton(SYM_ADD + " " + small_caps("Add Usernames"), callback_data=f"{PREFIX}:add:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("➖ REMOVE USERNAME", callback_data=f"{PREFIX}:remove:{channel_id}",
+            InlineKeyboardButton(SYM_REMOVE + " " + small_caps("Remove Username"), callback_data=f"{PREFIX}:remove:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
         ],
         [
-            InlineKeyboardButton("📋 VIEW LIST", callback_data=f"{PREFIX}:view:{channel_id}",
+            InlineKeyboardButton(SYM_LIST + " " + small_caps("View List"), callback_data=f"{PREFIX}:view:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("🗑 CLEAR LIST", callback_data=f"{PREFIX}:clear:{channel_id}",
+            InlineKeyboardButton(SYM_REMOVE + " " + small_caps("Clear List"), callback_data=f"{PREFIX}:clear:{channel_id}",
                                  style=ButtonStyle.DANGER),
         ],
         [
-            InlineKeyboardButton("⬅️ BACK", callback_data=f"{PREFIX}:back:{channel_id}",
+            InlineKeyboardButton(BTN_BACK, callback_data=f"{PREFIX}:back:{channel_id}",
                                  style=ButtonStyle.PRIMARY),
-            InlineKeyboardButton("❌ CANCEL", callback_data=f"{PREFIX}:cancel",
+            InlineKeyboardButton(BTN_CANCEL, callback_data=f"{PREFIX}:cancel",
                                  style=ButtonStyle.DANGER),
         ],
     ])
 
 
 _FEATURE_TEXT = (
-    "✅ <b>Approval Mode:</b> a username mention is <b>optional</b> — a post "
-    "that mentions NO username is always kept.\n\n"
-    "• A post with NO username mention is <b>kept</b>.\n"
-    "• A post with an approved username is <b>kept</b>.\n"
-    "• A post with approved AND unapproved usernames is <b>kept</b> and a "
-    "warning is logged — mixed posts are never deleted.\n"
-    "• Only a post that mentions username(s) but <b>none of them is "
-    "approved</b> is <b>deleted</b>.\n\n"
-    "<i>Detection covers text, captions and Telegram entities; matches are "
+    SYM_ON + " <b>" + small_caps("Approval Mode") + ":</b> "
+    + small_caps("a username mention is <b>optional</b> — a post "
+    "that mentions NO username is always kept.") + "\n\n"
+    + small_caps("• A post with NO username mention is <b>kept</b>.") + "\n"
+    + small_caps("• A post with an approved username is <b>kept</b>.") + "\n"
+    + small_caps("• A post with approved AND unapproved usernames is <b>kept</b> and a "
+    "warning is logged — mixed posts are never deleted.") + "\n"
+    + small_caps("• Only a post that mentions username(s) but <b>none of them is "
+    "approved</b> is <b>deleted</b>.") + "\n\n"
+    + "<i>" + small_caps("Detection covers text, captions and Telegram entities; matches are "
     "exact — @john never matches @johnny. If a post's content cannot be "
-    "read, it is kept.</i>"
+    "read, it is kept.") + "</i>"
 )
 
 
 def _status_line(enabled: bool, names: list) -> str:
-    state = "ON 🟢" if enabled else "OFF 🔴"
+    state = (LBL_ENABLED if enabled else LBL_DISABLED)
     shown = ", ".join(f"@{n}" for n in names[:15])
     if len(names) > 15:
-        shown += f" (+{len(names) - 15} more)"
-    return f"✅ <b>Current status:</b> {state}\n👥 <b>Approved usernames ({len(names)}):</b> {shown or '—'}"
+        shown += f" (+{len(names) - 15} " + small_caps("more") + ")"
+    return (f"<b>{LBL_STATUS}:</b> {state}\n"
+            f"<b>{small_caps('Approved usernames')} ({len(names)}):</b> {shown or '—'}")
 
 
 @app.on_message(filters.command(["approvalmode"]) & filters.private)
@@ -305,7 +326,7 @@ async def approvalmode_private_start(_, message: Message):
 async def _render_status(query: CallbackQuery, channel_id: int) -> None:
     """Re-render the Approval Mode status screen for ``channel_id``.
 
-    The shared target of every ⬅️ BACK press: the selected channel and
+    The shared target of every BACK press: the selected channel and
     the wizard session are PRESERVED, the command is NOT restarted and
     the channel is not asked for again.
     """
@@ -322,13 +343,13 @@ async def _render_status(query: CallbackQuery, channel_id: int) -> None:
     chat = await _get_chat(channel_id)
     title = getattr(chat, "title", None) or "Channel"
     await query.message.edit_text(
-        f"📌 <b>Channel:</b> {title}\n"
-        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
+        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
         + _status_line(enabled, names)
-        + ("\n\n⚠️ I need the <b>Delete Messages</b> admin right in that "
-           "channel before this filter can work."
+        + ("\n\n" + SYM_WARN + " " + small_caps("I need the <b>Delete Messages</b> admin right in that "
+           "channel before this filter can work.")
            if not await _bot_can_delete(channel_id) else "")
-        + "\n\nChoose an action:",
+        + "\n\n" + small_caps("Choose an action") + ":",
         reply_markup=_menu(channel_id),
     )
 
@@ -345,27 +366,27 @@ async def approvalmode_callback(_, query: CallbackQuery):
         SESSIONS.pop(user_id, None)
         await query.answer("Cancelled")
         with suppress(Exception):
-            await query.message.edit_text("❌ Configuration cancelled.")
+            await query.message.edit_text(SYM_OFF + " " + small_caps("Configuration cancelled."))
         return
 
     if len(parts) != 3 or parts[1] not in {"enable", "disable", "add", "remove", "view", "clear", "back"}:
-        return await query.answer("Invalid option.", show_alert=True)
+        return await query.answer(small_caps("Invalid option."), show_alert=True)
     try:
         channel_id = int(parts[2])
     except ValueError:
-        return await query.answer("Invalid Channel ID.", show_alert=True)
+        return await query.answer(small_caps("Invalid Channel ID."), show_alert=True)
 
     session = SESSIONS.get(user_id)
     if not session or session.get("channel_id") != channel_id:
         return await query.answer(
-            "Setup expired. Use /approvalmode again.", show_alert=True,
+            small_caps("Setup expired. Use") + " /approvalmode " + small_caps("again."), show_alert=True,
         )
 
     # Never trust the UI: the admin right is re-verified on every press.
     ok, reason = await verify_channel_admin(channel_id, user_id)
     if not ok:
         SESSIONS.pop(user_id, None)
-        await query.answer("You cannot manage this channel.", show_alert=True)
+        await query.answer(small_caps("You cannot manage this channel."), show_alert=True)
         with suppress(Exception):
             await query.message.edit_text(reason)
         return
@@ -391,24 +412,24 @@ async def approvalmode_callback(_, query: CallbackQuery):
             with suppress(Exception):
                 if enabled:
                     await query.message.edit_text(
-                        f"✅ <b>APPROVAL MODE ENABLED 🟢</b>\n\n"
-                        f"📌 <b>Channel:</b> {title}\n"
-                        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                        SYM_ON + " <b>" + small_caps("Approval Mode Enabled") + "</b>\n\n"
+                        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                         + _FEATURE_TEXT + "\n\n"
                         + _status_line(True, names) + "\n\n"
-                        + ("<i>⚠️ No approved usernames yet — every post is kept "
+                        + ("<i>" + SYM_WARN + " " + small_caps("No approved usernames yet — every post is kept "
                            "for now. Once you add approved usernames, only posts "
-                           "that mention none of them are deleted.</i>" if not names else "")
+                           "that mention none of them are deleted.") + "</i>" if not names else "")
                         + "\n\n",
                         reply_markup=_back_cancel_menu(channel_id),
                     )
                 else:
                     await query.message.edit_text(
-                        f"✅ <b>APPROVAL MODE DISABLED 🔴</b>\n\n"
-                        f"📌 <b>Channel:</b> {title}\n"
-                        f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
-                        "Approval Mode is now turned off — posts are no longer "
-                        "checked for approved usernames.\n\n"
+                        SYM_OFF + " <b>" + small_caps("Approval Mode Disabled") + "</b>\n\n"
+                        f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                        f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
+                        + small_caps("Approval Mode is now turned off — posts are no longer "
+                        "checked for approved usernames.") + "\n\n"
                         + _status_line(False, names),
                         reply_markup=_back_menu(channel_id),
                     )
@@ -422,20 +443,20 @@ async def approvalmode_callback(_, query: CallbackQuery):
             SESSIONS[user_id] = {"step": "action", "channel_id": channel_id}
         except Exception as exc:
             log.warning("approvalmode toggle failed for %s: %s", channel_id, exc)
-            await query.answer("Could not update settings.", show_alert=True)
+            await query.answer(small_caps("Could not update settings."), show_alert=True)
         return
 
     # ─── ADD USERNAMES ────────────────────────────────────────────
     if action == "add":
         session["step"] = "add_names"
-        await query.answer("Add usernames")
+        await query.answer(small_caps("Add usernames"))
         with suppress(Exception):
             await query.message.edit_text(
-                "👥 <b>ADD APPROVED USERNAMES</b>\n\n"
-                "Send one or more usernames.\n"
-                "Separate entries with <b>commas</b> or <b>new lines</b>.\n\n"
-                "<i>Example:</i> <code>@john, team_lead, @Mary_88</code>\n\n"
-                "Valid handles: 3-64 characters, letters / digits / underscore.",
+                SYM_ADD + " <b>" + small_caps("Add Approved Usernames") + "</b>\n\n"
+                + small_caps("Send one or more usernames.") + "\n"
+                + small_caps("Separate entries with <b>commas</b> or <b>new lines</b>.") + "\n\n"
+                + "<i>" + small_caps("Example") + ":</i> <code>@john, team_lead, @Mary_88</code>\n\n"
+                + small_caps("Valid handles: 3-64 characters, letters / digits / underscore."),
                 reply_markup=_back_cancel_menu(channel_id),
             )
         return
@@ -443,12 +464,12 @@ async def approvalmode_callback(_, query: CallbackQuery):
     # ─── REMOVE USERNAME ──────────────────────────────────────────
     if action == "remove":
         session["step"] = "remove_name"
-        await query.answer("Remove a username")
+        await query.answer(small_caps("Remove a username"))
         with suppress(Exception):
             names = await get_approval_usernames(channel_id)
             await query.message.edit_text(
-                "➖ <b>REMOVE APPROVED USERNAME</b>\n\n"
-                "Send the exact username to remove.\n\n"
+                SYM_REMOVE + " <b>" + small_caps("Remove Approved Username") + "</b>\n\n"
+                + small_caps("Send the exact username to remove.") + "\n\n"
                 + _status_line(True, names),
                 reply_markup=_back_cancel_menu(channel_id),
             )
@@ -464,9 +485,9 @@ async def approvalmode_callback(_, query: CallbackQuery):
         enabled = bool(current and current.get("approval_mode_enabled"))
         with suppress(Exception):
             await query.message.edit_text(
-                "📋 <b>APPROVED USERNAMES LIST</b>\n\n"
-                f"📌 <b>Channel:</b> {title}\n"
-                f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                SYM_LIST + " <b>" + small_caps("Approved Usernames List") + "</b>\n\n"
+                f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                 + _status_line(enabled, names),
                 reply_markup=_menu(channel_id),
             )
@@ -483,9 +504,9 @@ async def approvalmode_callback(_, query: CallbackQuery):
             )
             enabled = bool(current and current.get("approval_mode_enabled"))
             await query.message.edit_text(
-                "🗑 <b>APPROVED USERNAMES LIST CLEARED</b>\n\n"
-                f"📌 <b>Channel:</b> {title}\n"
-                f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n\n"
+                SYM_REMOVE + " <b>" + small_caps("Approved Usernames List Cleared") + "</b>\n\n"
+                f"<b>{LBL_CHANNEL}:</b> {title}\n"
+                f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n\n"
                 + _status_line(enabled, names),
                 reply_markup=_menu(channel_id),
             )
@@ -542,13 +563,13 @@ async def approvalmode_channel_input(_, message: Message):
         chat = await _get_chat(channel_id)
         title = getattr(chat, "title", None) or "Channel"
         await message.reply_text(
-            f"📌 <b>Channel:</b> {title}\n"
-            f"🆔 <b>Channel ID:</b> <code>{channel_id}</code>\n"
+            f"<b>{LBL_CHANNEL}:</b> {title}\n"
+            f"<b>{LBL_CHANNEL_ID}:</b> <code>{channel_id}</code>\n"
             + _status_line(enabled, names)
-            + ("\n\n⚠️ I need the <b>Delete Messages</b> admin right in that "
-               "channel before this filter can work."
+            + ("\n\n" + SYM_WARN + " " + small_caps("I need the <b>Delete Messages</b> admin right in that "
+               "channel before this filter can work.")
                if not await _bot_can_delete(channel_id) else "")
-            + "\n\nChoose an action:",
+            + "\n\n" + small_caps("Choose an action") + ":",
             reply_markup=_menu(channel_id),
         )
         return
@@ -557,11 +578,11 @@ async def approvalmode_channel_input(_, message: Message):
     if step == "add_names":
         if channel_id is None:
             SESSIONS.pop(message.from_user.id, None)
-            return await message.reply_text("❌ Setup expired. Use /approvalmode again.")
+            return await message.reply_text(SYM_OFF + " " + small_caps("Setup expired. Use") + " /approvalmode " + small_caps("again."))
         entries = [part.strip() for part in re.split(r"[,\n]", raw) if part.strip()]
         if not entries:
             return await message.reply_text(
-                "❌ Send one or more usernames, separated by commas or new lines.",
+                SYM_OFF + " " + small_caps("Send one or more usernames, separated by commas or new lines."),
                 reply_markup=_back_cancel_menu(channel_id),
             )
         added, skipped = await add_approval_usernames(channel_id, entries)
@@ -570,9 +591,9 @@ async def approvalmode_channel_input(_, message: Message):
         added_line = ", ".join(f"@{n}" for n in added[:15]) or "—"
         skipped_line = ", ".join(f'"{s}"' for s in skipped[:15]) or "—"
         await message.reply_text(
-            "✅ <b>USERNAMES ADDED</b>\n\n"
-            f"➕ <b>Added ({len(added)}):</b> {added_line}\n"
-            f"⏭ <b>Skipped — duplicate or invalid ({len(skipped)}):</b> {skipped_line}\n\n"
+            SYM_ON + " <b>" + small_caps("Usernames Added") + "</b>\n\n"
+            f"<b>{SYM_ADD} {small_caps('Added')} ({len(added)}):</b> {added_line}\n"
+            f"<b>{SYM_REMOVE} {small_caps('Skipped — duplicate or invalid')} ({len(skipped)}):</b> {skipped_line}\n\n"
             + _status_line(True, names),
             reply_markup=_menu(channel_id),
         )
@@ -588,13 +609,13 @@ async def approvalmode_channel_input(_, message: Message):
     if step == "remove_name":
         if channel_id is None:
             SESSIONS.pop(message.from_user.id, None)
-            return await message.reply_text("❌ Setup expired. Use /approvalmode again.")
+            return await message.reply_text(SYM_OFF + " " + small_caps("Setup expired. Use") + " /approvalmode " + small_caps("again."))
         removed = await remove_approval_username(channel_id, raw)
         names = await get_approval_usernames(channel_id)
         chat = await _get_chat(channel_id)
         if removed:
             await message.reply_text(
-                f"✅ <b>REMOVED:</b> @{raw.strip().lstrip('@')[:64]}\n\n"
+                SYM_ON + f" <b>{small_caps('Removed')}:</b> @{raw.strip().lstrip('@')[:64]}\n\n"
                 + _status_line(True, names),
                 reply_markup=_menu(channel_id),
             )
@@ -605,7 +626,7 @@ async def approvalmode_channel_input(_, message: Message):
                 )
         else:
             await message.reply_text(
-                "❌ That username is not on the approved list.\n\n"
+                SYM_OFF + " " + small_caps("That username is not on the approved list.") + "\n\n"
                 + _status_line(True, names),
                 reply_markup=_menu(channel_id),
             )

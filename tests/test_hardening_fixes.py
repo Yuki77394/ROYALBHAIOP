@@ -60,7 +60,7 @@ class TestChannelInputForms:
         with pytest.raises(ChannelResolutionError) as exc:
             parse_channel_input(raw)
         assert exc.value.code == "invalid_input"
-        assert "Invalid Channel ID" in exc.value.user_message
+        assert small_caps("Invalid Channel ID") in exc.value.user_message
 
 
 # ---------------------------------------------------------------------------
@@ -459,7 +459,7 @@ class TestSmallCapsHelper:
         assert "<b>" in text                       # markup intact
         assert "A&lt;b&gt;c" in text               # user content escaped
 
-    def test_schedule_ui_shares_the_same_table(self):
-        from SWAGGYMUSIC.plugins.misc.schedule import _sc, _SMALL_CAPS
-        assert _SMALL_CAPS == SMALL_CAPS_TABLE
-        assert _sc("Cancel") == small_caps("Cancel")
+    def test_schedule_ui_uses_the_central_helper(self):
+        from SWAGGYMUSIC.plugins.misc.schedule import _sc
+        from SWAGGYMUSIC.utils.text_style import small_caps as _central
+        assert _sc("Cancel") == _central("Cancel")

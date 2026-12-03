@@ -50,19 +50,23 @@ old ``int(raw)`` line and otherwise continues its original workflow.
 import re
 from typing import Any, Tuple
 
+from .text_style import small_caps, SYM_CONFIG  # noqa: F401  (SYM_CONFIG: UI symbol vocabulary)
+
 # ---------------------------------------------------------------------------
 # The prompt shown wherever a channel is requested (exact UI text)
 # ---------------------------------------------------------------------------
 
 CHANNEL_INPUT_PROMPT = (
-    "⚙️ SETDELAY CONFIGURATION\n\n"
-    "Please enter the Channel ID you want to manage.\n\n"
-    "Example:\n"
+    SYM_CONFIG + " " + small_caps("Setdelay Configuration") + "\n\n"
+    + small_caps("Please enter the Channel ID you want to manage.") + "\n\n"
+    + small_caps("Example:") + "\n"
     "-100123456789\n\n"
-    "Note: If you don't know your Channel ID, simply add this bot to "
-    "your channel as an administrator. You can then manage your channel "
-    "directly by using the command mentioned above from within your "
-    "channel."
+    + small_caps(
+        "Note: If you don't know your Channel ID, simply add this bot to "
+        "your channel as an administrator. You can then manage your channel "
+        "directly by using the command mentioned above from within your "
+        "channel."
+    )
 )
 
 
@@ -87,13 +91,13 @@ class ChannelResolutionError(Exception):
 
 
 _INVALID_INPUT_TEXT = (
-    "❌ <b>Invalid Channel ID.</b>\n\n"
-    "Please send only the numeric <b>Channel ID</b> of the channel — "
-    "for example <code>-100123456789</code>.\n\n"
-    "Links (t.me), @usernames and invite links are not accepted here.\n\n"
-    "If you don't know your Channel ID, add this bot to your channel as "
+    "× <b>" + small_caps("Invalid Channel ID") + ".</b>\n\n"
+    + small_caps("Please send only the numeric <b>Channel ID</b> of the channel — "
+    "for example <code>-100123456789</code>.") + "\n\n"
+    + small_caps("Links (t.me), @usernames and invite links are not accepted here.") + "\n\n"
+    + small_caps("If you don't know your Channel ID, add this bot to your channel as "
     "an administrator and manage the channel directly with the command "
-    "from within the channel."
+    "from within the channel.")
 )
 
 

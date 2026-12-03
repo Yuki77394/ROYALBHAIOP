@@ -26,6 +26,8 @@ import logging
 from unittest.mock import AsyncMock
 
 import pytest
+
+from SWAGGYMUSIC.utils.text_style import small_caps
 from gap_harness import (
     at,
     dispatch,
@@ -265,7 +267,7 @@ class TestEnableGuard:
         doc = await settings(channel_id)
         assert not doc.get("anonymous_filter_enabled"), "protection must stay off"
         text = wizard["edit"].await_args.kwargs["text"]
-        assert "Sign Messages" in text and "every post" in text
+        assert small_caps("Sign Messages") in text and small_caps("every post") in text
 
     @pytest.mark.parametrize("mode", ["signatures", "profiles", None])
     async def test_enable_allowed_when_authors_are_visible_or_unknown(self, wizard, mode):
@@ -277,13 +279,13 @@ class TestEnableGuard:
         await anonymous.setanonymous_callback(None, _wizard_query(ADMIN, f"setanonymous:enable:{channel_id}"))
         assert (await settings(channel_id))["anonymous_filter_enabled"] is True
         text = wizard["edit"].await_args.kwargs["text"]
-        assert "ENABLED" in text
+        assert small_caps("Enabled") in text
 
     @pytest.mark.parametrize("mode, enabled, expected", [
-        ("anonymous", True, "deletes every post while Sign Messages is off"),
-        ("anonymous", False, "before enabling"),
-        ("signatures", False, "posts signed with an admin's name are kept"),
-        ("profiles", True, "posts sent as an admin's own profile are kept"),
+        ("anonymous", True, small_caps("deletes every post while Sign Messages is off")),
+        ("anonymous", False, small_caps("before enabling")),
+        ("signatures", False, small_caps("posts signed with an admin's name are kept")),
+        ("profiles", True, small_caps("posts sent as an admin's own profile are kept")),
     ])
     async def test_status_screen_shows_the_channel_mode(self, wizard, monkeypatch, mode, enabled, expected):
         from SWAGGYMUSIC import app
@@ -308,7 +310,7 @@ class TestEnableGuard:
         await anonymous.setanonymous_channel_input(None, msg)
         text = sent.await_args.kwargs["text"]
         assert expected in text
-        assert ("ON 🟢" if enabled else "OFF 🔴") in text
+        assert ("Oɴ ✓" if enabled else "Oғғ ×") in text
 
     async def test_disable_always_allowed(self, wizard):
         from SWAGGYMUSIC.plugins.misc import anonymous

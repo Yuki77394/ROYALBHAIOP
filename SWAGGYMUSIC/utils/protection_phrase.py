@@ -3,7 +3,7 @@
 A separate channel-cleanup script leaves posts that contain "Radhe Radhe"
 alone. The scheduler NEVER adds the phrase (or anything else) to a post: it
 only looks at the text the admin wrote and reports the post as protected
-(🛡 Protection: ON) when that text already contains the phrase. Detection
+(Protection: ON) when that text already contains the phrase. Detection
 and message content are completely separate — nothing in this module
 returns or stores modified text; the normalised copy below exists only for
 matching and is thrown away.
